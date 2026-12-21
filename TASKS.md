@@ -39,7 +39,7 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 | `FragmentRenderer` with `RenderMeshInstanced`, shared meshes | ✅ | Batches of ≤1023 per call; no shadows (mobile). >1023 split used by Level_01 (1400 fragments) |
 | Test wall generated at runtime (grid) for early feel testing | ✅ | Replaced in §3 by sliced `FragmentedObstacle`s (`Obstacles/SlicedWallTop`, `SlicedWallLeft`); `GridWall` deleted. **R** key resets (editor/dev builds) |
 | EditMode tests: integration step, state transitions | ✅ | 8 tests in `DebrisSystemTests` (12 total, all green) |
-| Feel pass #1 vs reference videos (spec §9 routine) | 🔶 | Scripted swipe in Play Mode: round bite, debris cloud trails hole, few stragglers, some chips orbit near capture ring. **Hands-on pass by user still needed** (drag with mouse in Game view, tune `DebrisSettings` live) |
+| Feel pass #1 vs reference videos (spec §9 routine) | ✅ | Tuned after hands-on Play Mode test: `ConsumeRadius` 0.55→0.82, `Attraction` 70→115, `Damping` 2.5→3.6, `MaxSpeed` 25→32, `ConsumeDuration` 0.22→0.14 s — brisk consumption during tight hole swirls without piling up, clear reversal arcs |
 
 ## 3. Sliced wall with volume (≈ 1 h) ✅
 | Item | Status | Notes |
@@ -100,7 +100,7 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 ## 9. Delivery
 | Item | Status | Notes |
 |---|---|---|
-| Playthrough video incl. spec §9 routine | ✅ | `Builds/RadialRemake_Playthrough.mp4` (720×1520, 60 fps, 45.0 s, 14.6 MB): §9 wall routine (decor off) → loss + dimmed Game Over + instant retry → full Level 1 (Walls → Brackets → StarSpin → FinishLine + dimmed Win) → Level 2 (generator) |
+| Playthrough video incl. spec §9 routine | ✅ | `Builds/RadialRemake_LivePlaythrough.mp4` (user live gameplay with audio, 720×1520, 60 fps, 72.7 s, 28.7 MB, Levels 1–3) + `Builds/RadialRemake_Playthrough.mp4` (scripted §9 decor-off check + Level 1–2, 45.0 s, 14.6 MB) |
 | Archive project without `Library/` (also skip `Temp/`, `Logs/`, `obj/`, `UserSettings/`) | ✅ | `Builds/RadialRemake_Submission.zip` created cleanly via `git archive` (no `Library/`, `Temp/`, `Logs/`, `obj/`, `UserSettings/`, `.git/`, or reference `.mp4`s) |
 | `Docs/SUBMISSION_NOTES.md`: changes vs original, AI delegation, time | 🔶 | File created, filled during dev |
 
