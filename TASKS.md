@@ -34,7 +34,7 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 |---|---|---|
 | `Fragment` data + `DebrisSystem` arrays, preallocated | ✅ | Capacity = sum of obstacle fragment counts, computed at load |
 | Detach: Attached → Free inside outer radius, inherit obstacle point velocity | ✅ | Point velocity from last frame's obstacle pose (moving + rotating obstacles) |
-| Simulate: attraction to CURRENT center, mass, damping, max speed, swirl, tumble | ✅ | `DebrisSettings.asset`. Pull is full inside capture radius, fades to 0 at influence radius (6) so far stragglers stay behind. dt clamped to 1/30 |
+| Simulate: attraction to CURRENT center, mass, damping, max speed, tumble | ✅ | Swirl force removed (caused endless orbits, see Gotchas). | `DebrisSettings.asset`. Pull is full inside capture radius, fades to 0 at influence radius (6) so far stragglers stay behind. dt clamped to 1/30 |
 | Consume: Free → Consumed inside inner radius, shrink into center, recycle | ✅ | Shrinks into the moving hole centre over 0.12 s, then Dead (skipped). `ConsumedThisFrame` for score/juice |
 | `FragmentRenderer` with `RenderMeshInstanced`, shared meshes | ✅ | Batches of ≤1023 per call; no shadows (mobile). >1023 path not exercised yet (test walls = 648 chips) |
 | Test wall generated at runtime (grid) for early feel testing | ✅ | `GridWall` ×2 under `TestWalls` in Game.unity; **R** key resets (editor/dev builds). Replaced by sliced wall in §3 |
@@ -101,7 +101,8 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
       phrase it in the submission. Context lives in `AGENTS.md` so Codex can take over at any time.
 - [ ] Detach rule: pure radius (every Attached fragment inside outer radius) vs. only "exposed"
       fragments (having a free neighbour). Start with radius; revisit if bites look wrong.
-- [ ] Chips orbiting near the capture ring for a while (swirl vs damping) — keep as "vortex" look or add extra damping inside capture radius? Decide during feel pass.
+- [x] Chips orbiting the hole forever — root cause: constant tangential swirl force balanced by damping → stable orbit at r = swirl²·A/(m·damping²) (≈1.06 for light chips, > consume 0.55). Swirl removed; pull is purely central. Regression test added.
+- [ ] Parked stragglers (beyond influence radius) keep tumbling forever — damp spin too? Decide during feel pass.
 - [ ] Non-destructible obstacles (dark walls/funnels in the demo) — include in block C or skip?
 - [x] Fragment simulation: custom struct-array sim + instanced rendering, no PhysX (user, setup).
 - [x] Context files: `AGENTS.md` main, `CLAUDE.md` imports it (user, setup).

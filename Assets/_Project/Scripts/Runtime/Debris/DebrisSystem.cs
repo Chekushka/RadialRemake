@@ -118,13 +118,9 @@ namespace Radial.Debris
         {
             Vector2 toHole = holeCenter - f.Position;
             float distance = toHole.magnitude;
+            // Purely central pull: damping then always bleeds angular momentum, so no stable orbit can form.
             if (distance > 1e-4f)
-            {
-                float pull = s.Attraction * Falloff(distance, captureRadius, s.InfluenceRadius) / f.Mass;
-                Vector2 direction = toHole / distance;
-                Vector2 tangent = new(-direction.y, direction.x);
-                f.Velocity += (direction + tangent * s.Swirl) * (pull * dt);
-            }
+                f.Velocity += toHole * (s.Attraction * Falloff(distance, captureRadius, s.InfluenceRadius) / (f.Mass * distance) * dt);
 
             f.Velocity *= Mathf.Exp(-s.Damping * dt);
             float speedSq = f.Velocity.sqrMagnitude;

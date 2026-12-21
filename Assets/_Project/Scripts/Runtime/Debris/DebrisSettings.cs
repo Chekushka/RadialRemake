@@ -10,8 +10,6 @@ namespace Radial.Debris
         [SerializeField, Min(0f)] private float _attraction = 70f;
         [Tooltip("Pull fades linearly from the capture radius to zero here; fragments further away drift and stay behind.")]
         [SerializeField, Min(0f)] private float _influenceRadius = 6f;
-        [Tooltip("Tangential share of the pull, gives the spiral inflow. 0 = straight in.")]
-        [SerializeField, Range(0f, 1f)] private float _swirl = 0.25f;
 
         [Header("Motion")]
         [Tooltip("Velocity damping, 1/s. Higher = debris follows the hole more tightly, less overshoot.")]
@@ -32,7 +30,6 @@ namespace Radial.Debris
 
         public float Attraction => _attraction;
         public float InfluenceRadius => _influenceRadius;
-        public float Swirl => _swirl;
         public float Damping => _damping;
         public float MaxSpeed => _maxSpeed;
         public float MassJitter => _massJitter;

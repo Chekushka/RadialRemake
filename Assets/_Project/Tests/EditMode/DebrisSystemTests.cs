@@ -102,6 +102,27 @@ namespace Radial.Tests
             Assert.That(f.Position.magnitude, Is.LessThan(2.5f));
         }
 
+        // Regression: a constant tangential (swirl) force balanced by damping produced stable orbits outside
+        // the consume radius, so light fragments circled the hole forever.
+        [TestCase(0.65f, 1.5f, -8f)]
+        [TestCase(0.65f, 1f, -15f)]
+        [TestCase(1f, 2f, 3f)]
+        [TestCase(1.35f, 3f, 15f)]
+        public void Integrate_OrbitingFragmentAlwaysReachesConsumeRadius(float mass, float startRadius, float tangentialSpeed)
+        {
+            Fragment f = FreeFragment(new Vector2(startRadius, 0f), new Vector2(0f, tangentialSpeed));
+            f.Mass = mass;
+
+            float closest = float.MaxValue;
+            for (int i = 0; i < 5 * 60; i++)
+            {
+                DebrisSystem.Integrate(ref f, Vector2.zero, _settings, _hole.CaptureRadius, Dt);
+                closest = Mathf.Min(closest, f.Position.magnitude);
+            }
+
+            Assert.That(closest, Is.LessThan(_hole.ConsumeRadius), "Fragment got stuck in a stable orbit.");
+        }
+
         [Test]
         public void Integrate_NoPullBeyondInfluenceRadius()
         {

@@ -51,7 +51,7 @@ Obstacles ── own N fragments; fragment state machine:
 Debris force model (per Free fragment, per frame, XY only):
 ```
 d    = holeCenter - pos            // CURRENT hole center, never a stored path
-a    = attraction(|d|) * dir(d) / mass  (+ small tangential swirl)
+a    = attraction(|d|) * dir(d) / mass  // purely central — no tangential term
 vel  = (vel + a*dt) * damping^dt   ;  clamp |vel| to maxSpeed
 pos += vel*dt ; rot += angVel*dt
 ```
@@ -165,6 +165,9 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
 §0–§2 done (feel pass pending): `GameBootstrap` runs input → hole → `DebrisSystem` → `FragmentRenderer`. Test obstacles are runtime `GridWall`s (no seamless whole mesh yet — §3). No balloon / game loop yet. See `TASKS.md`.
 
 ## Gotchas
+
+- **Never add a constant tangential (swirl) force to debris.** Balanced by damping it creates stable
+  orbits outside the consume radius (fragments circle forever). Vortex look belongs to the hole visual.
 
 - Android defaults to **30 fps** — set `Application.targetFrameRate = 60` in `GameBootstrap`.
 

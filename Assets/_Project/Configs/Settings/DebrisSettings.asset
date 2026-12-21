@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Radial.Runtime::Radial.Debris.DebrisSettings
   _attraction: 70
   _influenceRadius: 6
-  _swirl: 0.25
   _damping: 2.5
   _maxSpeed: 25
   _massJitter: 0.35
