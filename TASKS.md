@@ -1,0 +1,119 @@
+# TASKS
+
+Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actuals in
+`Docs/SUBMISSION_NOTES.md`. Priority order = controls & absorption first, everything else after.
+
+## Status Legend
+| Symbol | Meaning |
+|---|---|
+| ✅ | Done, verified |
+| 🔶 | Partial — note says what is missing |
+| ❌ | Not started |
+
+## 0. Setup (≈ 0.5 h)
+| Item | Status | Notes |
+|---|---|---|
+| Unity 6000.3.31f1 + Android module, URP 3D project | ✅ | `D:\UnityProjects\RadialRemake`, no cloud link |
+| Docs: AGENTS.md, CLAUDE.md, TASKS.md, Docs/SPEC.md | ✅ | |
+| Folder structure + asmdefs (Runtime / Editor / Tests) | ✅ | |
+| Local git + Unity .gitignore, first commit | ✅ | |
+| Remove template sample content, create `Game.unity` | 🔶 | `TutorialInfo` + `Readme.asset` deleted. Left: replace `Assets/Scenes/SampleScene` with `_Project/Scenes/Game.unity`, update Build Profile scene list |
+| Remove unused template packages (via Package Manager / `unity-package-management`, not by hand) | ❌ | Candidates: `visualscripting`, `multiplayer.center`, `collab-proxy`, `ai.navigation`, `timeline`. `cinemachine` (added by CLI) — drop unless camera needs it; simple Y-follow is one line |
+| Portrait setup: Android, portrait orientation, Game view 1080×1920, Mobile quality tier | ❌ | |
+
+## 1. Hole control (≈ 1 h) — top priority
+| Item | Status | Notes |
+|---|---|---|
+| `HoleSettings` SO (radii, smoothing, sensitivity) | ❌ | Outer ≈ 2.5–3× hole radius (from video) |
+| `HoleInput`: relative drag via `Pointer.current` | ❌ | Finger delta moves hole, no teleport on touch-down |
+| `HoleController`: smoothing, screen clamp, `Center`, world `Velocity` | ❌ | Lives in camera space (see Gotchas) |
+| Hole visual: black disc + spiral, two guide rings | ❌ | Placeholder first, polish later |
+
+## 2. Debris simulation (≈ 2 h) — top priority
+| Item | Status | Notes |
+|---|---|---|
+| `Fragment` data + `DebrisSystem` arrays, preallocated | ❌ | |
+| Detach: Attached → Free inside outer radius, inherit obstacle point velocity | ❌ | |
+| Simulate: attraction to CURRENT center, mass, damping, max speed, swirl, tumble | ❌ | |
+| Consume: Free → Consumed inside inner radius, shrink into center, recycle | ❌ | Consumed = safe for balloon |
+| `FragmentRenderer` with `RenderMeshInstanced`, shared meshes | ❌ | Check instancing limits |
+| Test wall generated at runtime (grid) for early feel testing | ❌ | Replaced by sliced wall in §3 |
+| EditMode tests: integration step, state transitions | ❌ | |
+| Feel pass #1 vs reference videos (spec §9 routine) | ❌ | Trailing tail, overshoot then arc back, no "whole strip follows hole" |
+
+## 3. Sliced wall with volume (≈ 1 h)
+| Item | Status | Notes |
+|---|---|---|
+| `WallSlicer` editor tool: X×Y grid, thickness, small bevel, identical pieces share mesh | ❌ | |
+| `FragmentedObstacle`: whole mesh until first capture, then fragments | ❌ | Must be seamless before first capture |
+| Inner cut visible: side faces shaded (lighting / darker side color) | ❌ | |
+| Camera: front view, perspective with narrow FOV so side faces read | ❌ | Tune FOV vs ortho look |
+
+## 4. Balloon & game loop (≈ 1 h)
+| Item | Status | Notes |
+|---|---|---|
+| Balloon rises at constant speed; camera follows on Y | ❌ | Balloon fixed ~20% from screen bottom |
+| Collision: balloon circle vs Attached + Free fragments | ❌ | Not vs Consumed |
+| `GameSession`: Lost → instant retry (reset, no scene reload); finish → Won | ❌ | |
+| Minimal HUD: progress bar, retry feedback | ❌ | uGUI + TMP |
+
+## 5. Level content (≈ 1 h)
+| Item | Status | Notes |
+|---|---|---|
+| `BlockDefinition` (prefab + height + difficulty category) + block library SO | ❌ | Config must be easy for AI to edit |
+| `LevelDefinition` (ordered block list) + `LevelBuilder` | ❌ | |
+| Block A: sliced wall (the required volumetric obstacle) | ❌ | |
+| Block B: rotating/moving obstacles (`Rotator` / `Mover`, activation on enter view) | ❌ | Spec: ≥1 block with motion |
+| Block C: third block (e.g. funnels / shapes) | ❌ | |
+| Level length tuned to 20–30 s | ❌ | |
+
+## 6. Feel & polish (≈ 1 h, spend leftover time here)
+| Item | Status | Notes |
+|---|---|---|
+| Feel pass #2: record spec §9 routine, compare with demo frames | ❌ | Note differences in SUBMISSION_NOTES |
+| Toggle for decorative effects (spec: motion must read without them) | ❌ | |
+| Juice: hole pulse on consume, light camera shake, subtle audio (optional) | ❌ | Only after feel is right |
+
+## 7. Performance (≈ 0.5 h)
+| Item | Status | Notes |
+|---|---|---|
+| Android build, Profiler during mass absorption | ❌ | Target 60 fps on budget device |
+| Zero GC alloc per frame in hot paths | ❌ | |
+| Burst/Jobs or spatial grid — only if profiling demands | ❌ | Record decision |
+
+## 8. Bonus: level generator (only if 1–7 solid)
+| Item | Status | Notes |
+|---|---|---|
+| `DifficultyTemplate` SO ×2 (e.g. Easy→Medium→Easy) | ❌ | |
+| `LevelGenerator` seeded by level number; static levels first, then generated | ❌ | Same seed after loss; next seed after win |
+| EditMode test: same seed → same block sequence | ❌ | |
+
+## 9. Delivery
+| Item | Status | Notes |
+|---|---|---|
+| Playthrough video incl. spec §9 routine | ❌ | |
+| Archive project without `Library/` (also skip `Temp/`, `Logs/`, `obj/`, `UserSettings/`) | ❌ | |
+| `Docs/SUBMISSION_NOTES.md`: changes vs original, AI delegation, time | 🔶 | File created, filled during dev |
+
+## Open Questions
+- [ ] Spec asks for **OpenAI Codex (GPT-6.3 Astra)**; development uses Claude. User to decide how to
+      phrase it in the submission. Context lives in `AGENTS.md` so Codex can take over at any time.
+- [ ] Detach rule: pure radius (every Attached fragment inside outer radius) vs. only "exposed"
+      fragments (having a free neighbour). Start with radius; revisit if bites look wrong.
+- [ ] Non-destructible obstacles (dark walls/funnels in the demo) — include in block C or skip?
+- [x] Fragment simulation: custom struct-array sim + instanced rendering, no PhysX (user, setup).
+- [x] Context files: `AGENTS.md` main, `CLAUDE.md` imports it (user, setup).
+- [x] Unity version: 6000.3.31f1 = latest 6.3 LTS at setup time (2026-12-21).
+
+## Agent Setup (max 2)
+- **Agent A — main (Opus 5.5):** owns gameplay code (§1–§5), drives the Unity Editor. Default:
+  work with this one only.
+- **Agent B — optional helper:** use for (a) read-only code review after each section, or
+  (b) disjoint work in parallel once §2 is stable: `WallSlicer` editor tool (`Scripts/Editor/`)
+  or bonus generator (`Scripts/Runtime/Levels/` + tests). Must not touch Agent A's files and must
+  not open the Editor while A has it open.
+
+## Recommended Implementation Order
+1. §0 remaining setup → 2. §1 hole → 3. §2 debris on runtime test wall (feel first!) →
+4. §3 sliced wall → 5. §4 balloon/loop → 6. §5 blocks/level → 7. §6 feel → 8. §7 perf →
+9. §8 bonus (if time) → 10. §9 delivery.

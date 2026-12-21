@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RADIAL | Тестове для Unity Developer</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#263540;font:16px/1.6 system-ui}header{position:sticky;top:0;background:#fff;border-bottom:1px solid #e0e5e9;z-index:2;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px 24px;gap:20px}.brand{font-size:14px;font-weight:750;line-height:1.4}.brand small{display:block;font-size:11px;color:#73808b;font-weight:500}nav{display:flex;gap:5px}button{font:inherit;cursor:pointer}nav button{background:transparent;border:0;padding:8px 16px;border-radius:8px;white-space:nowrap;font-size:14px;color:#52616c}nav button[aria-selected=true]{background:#e7f1f4;color:#096b80;font-weight:650}main{max-width:1060px;margin:24px auto;padding:0 22px}section.block{background:#fff;border:1px solid #e7ebee;border-radius:12px;padding:22px 26px;margin-bottom:14px}h2{font-size:20px;line-height:1.3;margin:0 0 12px}p{margin:10px 0}p:last-child{margin-bottom:0}.intro{color:#52616c;margin-bottom:22px}
+a{color:#096b80;text-underline-offset:3px}li{margin:6px 0}ul,ol{padding-left:22px}
+
+main{max-width:910px}section.block:first-child{border-top:3px solid #19798a}
+
+#video-preview{display:grid;place-items:center;aspect-ratio:16/9;margin:16px 0;border-radius:10px;background:linear-gradient(#13232d26,#13232d66),#13232d url("https://i.ytimg.com/vi/P8Q4axuujh4/hqdefault.jpg") center/cover;color:white;text-decoration:none}
+#video-preview span{background:#b91c1c;padding:10px 18px;border-radius:10px;font-weight:650}
+#video-preview:hover span,#video-preview:focus-visible span{background:#991b1b}
+iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#13232d;margin:16px 0}
+.examples{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+article{padding:16px;background:#f1f6f8;border-radius:10px;font-size:15px}
+article a{font-weight:700}h3{font-size:16px;margin:0 0 8px}
+.note{border-left:3px solid #19798a;padding:10px 14px;background:#f1f7f8}
+@media(max-width:850px){header{grid-template-columns:1fr;gap:6px;padding:10px 14px;text-align:center}nav{justify-content:center;flex-wrap:wrap}nav button{padding:6px 8px;font-size:13px}main{padding:0 10px;margin:12px auto}section.block{padding:16px}.examples{grid-template-columns:1fr}h2{font-size:19px}}
+@media print{header{position:static}nav,iframe{display:none}[hidden]{display:block}section{break-inside:avoid}}
+</style></head>
+<body><header><div class="brand">RADIAL<small>Тестове для Unity Developer</small></div>
+<nav aria-label="Розділи" role="tablist">
+<button role="tab" aria-selected="true" aria-controls="task">Завдання</button>
+<button role="tab" aria-selected="false" aria-controls="refs">Референси</button>
+<button role="tab" aria-selected="false" aria-controls="tech">Технічні умови</button>
+</nav></header>
+<main>
+<div id="task" role="tabpanel" aria-label="Завдання">
+<section class="block"><h2>🎮 Ремейк RADIAL на Unity</h2>
+<p>3 серпня 2018 року компанія Voodoo випустила RADIAL в App Store. Оригінальну версію гри я особисто розробив на рушії Cocos2d-x.</p>
+<p>Зараз ми готуємо повний ремейк RADIAL на Unity. У тестовому нас найбільше цікавить, <strong>наскільки приємно рухати чорною дірою й спостерігати, як вона поглинає перешкоди.</strong></p>
+<p>Створіть короткий 3D-прототип для вертикального екрана.</p>
+<p class="note">За нашою оцінкою, на тестове потрібно близько <strong>8 годин</strong>. Будь ласка, не витрачайте більше. Пріоритет віддайте керуванню та поглинанню.</p></section>
+<section class="block"><h2>🌀 Як працює поглинання</h2>
+<p>Повітряна куля підіймається до фінішу. Гравець веде чорну діру перед кулею, звільняючи їй шлях. Зіткнення із залишками перешкоди завершує спробу.</p>
+<p>До початку руйнування стіна має виглядати цілісною, без видимих швів між фрагментами. Проведіть дірою вздовж краю. Від стіни мають відриватися дрібні шматочки, а решта зберігати форму.</p>
+<p>За це відповідають дві зони. У зовнішній фрагменти відокремлюються й починають притягуватися до центра. У внутрішній діра остаточно їх поглинає.</p>
+<p>Кожен уламок має власну швидкість. Після різкого розвороту діри він ще трохи летить у попередньому напрямку, а потім по дузі змінює курс до її центра. Спробуйте підібрати баланс між масою, притяганням і демпфуванням так, щоб цей рух було видно.</p></section>
+<section class="block"><h2>🎮 Керування та інерція</h2>
+<p>У вкладці «Референси» почніть з двох демовідео в режимі Fever Mode. Подивіться, як діра рухається вздовж краю перешкоди, як різко змінює напрямок і що відбувається, коли вона захоплює багато фрагментів одночасно.</p>
+<p><strong>Одним швидким рухом має бути приємно розчистити шлях для кулі.</strong> Окремі шматочки можуть відстати. Їх цікаво підхопити на зворотному русі. Якщо доводиться повертатися за цілою смугою уламків або вони всією групою їздять за дірою через усе поле, спробуйте ще попрацювати над поглинанням.</p></section>
+<section class="block"><h2>🧊 Візуальна складова ремейку</h2>
+<p>Оригінальна RADIAL була двовимірною. У ремейку на Unity ми зберігаємо керування та поведінку об’єктів у площині, а завдяки 3D-моделям хочемо додати грі відчуття об’єму.</p>
+<p>Камера дивиться на ігрове поле спереду. Об’єкти й уламки рухаються в площині XY, без переміщення вглиб по осі Z. Покажіть об’єм за допомогою геометрії, фасок, освітлення або затінення граней.</p>
+<p>Наприклад, підготуйте в редакторі стіну, нарізану по X та Y зі збереженням товщини кожного фрагмента. Коли діра пройде вздовж краю стіни, гравець побачить товщину окремих шматочків і внутрішній зріз на місці проходу.</p>
+<p>Враховуйте продуктивність на бюджетних телефонах. Спосіб симуляції, оптимізації та відображення оберіть самі.</p>
+<p class="note"><strong>Достатньо однієї такої перешкоди</strong> у межах основного рівня. Пріоритет залишається за керуванням і поглинанням.</p></section>
+<section class="block"><h2>🧱 Обсяг прототипу</h2>
+<p>Зберіть один рівень на 20–30 секунд із трьох окремих блоків. Хоча б в одному блоці перешкоди мають рухатися або обертатися. Після програшу дайте одразу повторити спробу.</p>
+<p>Якщо основна механіка вже добре працює, можна додати генератор рівнів. Це бонус. Подробиці у вкладці «Технічні умови».</p></section>
+</div>
+<div id="refs" role="tabpanel" aria-label="Референси" hidden>
+<section class="block"><h2>🎮 RADIAL у режимі Fever Mode</h2>
+<p>Ці два технічні демовідео ми записали у 2018 році, коли експериментували з бонусними рівнями для RADIAL. В обох відео увімкнено <strong>Fever Mode</strong>.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px;max-width:760px;margin:18px auto">
+<video controls playsinline preload="metadata" style="width:100%;aspect-ratio:2/3;border-radius:14px" aria-label="RADIAL, Fever Mode, перше демо" src="radial-bonus.mp4"></video>
+<video controls playsinline preload="metadata" style="width:100%;aspect-ratio:2/3;border-radius:14px" aria-label="RADIAL, Fever Mode, друге демо" src="iteration-2.mp4"></video>
+</div>
+<p>Зверніть увагу на розмір частинок відносно діри й на те, як плавно вони тягнуться за нею, коли вона різко змінює напрямок.</p>
+<p>Спробуйте передати це відчуття у своєму прототипі. Відтворювати бонусні рівні чи сам Fever Mode не потрібно.</p></section>
+<section class="block"><h2>🎬 RADIAL (Voodoo) | ALL LEVELS | Walkthrough</h2>
+<p>Це відео оригінальної RADIAL. Почніть із перших 35 секунд, а далі перегляньте кілька різних рівнів на свій вибір. Зверніть увагу на взаємодію вихору з предметами та на те, як змінюється завдання гравця від однієї перешкоди до іншої.</p>
+<a id="video-preview" href="https://www.youtube.com/watch?v=P8Q4axuujh4" target="_blank" rel="noopener">
+<span>▶ Дивитися на YouTube</span>
+</a>
+<template id="video-embed"><iframe title="RADIAL (Voodoo) | ALL LEVELS | Walkthrough" src="https://www.youtube-nocookie.com/embed/P8Q4axuujh4?playsinline=1" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></template>
+<p><a href="https://www.youtube.com/watch?v=P8Q4axuujh4" target="_blank" rel="noopener">Відкрити повне відео на YouTube ↗</a></p></section>
+<section class="block"><h2>🧱 Три приклади з відео</h2>
+
+<div class="examples">
+<article><h3>🟦 Стіна з фрагментів</h3><a href="https://www.youtube.com/watch?v=P8Q4axuujh4&amp;t=4s" target="_blank" rel="noopener">0:04–0:10 ↗</a><p>Вихор прорізає вузький прохід у суцільній стіні. Зверніть увагу, як чітко видно межу між поглинутими частинками й цілими краями.</p></article>
+<article><h3>🔵 Скоби з кульками</h3><a href="https://www.youtube.com/watch?v=P8Q4axuujh4&amp;t=22s" target="_blank" rel="noopener">0:22–0:27 ↗</a><p>Кульки лежать усередині відкритих з одного боку скоб. Подумайте, куди покотиться кулька, якщо вихор прибере частину опори.</p></article>
+<article><h3>🔺 Рухомі стіни</h3><a href="https://www.youtube.com/watch?v=P8Q4axuujh4&amp;t=28s" target="_blank" rel="noopener">0:28–0:33 ↗</a><p>З обох боків проходу виступають трикутники. Простежте, як змінюється ширина проходу й коли потрібно прибрати виступи, щоб куля встигла пролетіти.</p></article>
+</div></section>
+<section class="block"><h2>🔎 Як ми працюємо з деталями</h2><p>Спробуйте нашу гру <a href="https://build-succeeded.io/" target="_blank" rel="noopener">Find 3 - Hidden Objects</a>. Жанр інший, але нам так само важливі миттєва реакція на дотик, плавність руху й читабельність об’єктів на маленькому екрані.</p></section></div>
+<div id="tech" role="tabpanel" aria-label="Технічні умови" hidden>
+<section class="block"><h2>🛠 Unity та AI</h2>
+<ul>
+<li>Використовуйте <strong>останню доступну версію Unity 6.3 LTS (6000.3.x)</strong>.</li>
+<li>Для роботи над завданням використовуйте <strong>OpenAI Codex</strong>.</li>
+<li>Рекомендуємо <strong>GPT-6.3 Astra</strong> з рівнем міркування <strong>Medium</strong>.</li>
+</ul>
+<p>AI є інструментом, який допомагає вам у розробці. Очікуємо, що ви самостійно продумуєте архітектуру, контролюєте якість згенерованого коду, перевіряєте його та доопрацьовуєте результат.</p>
+<p>Під час оцінювання звертатимемо увагу на структуру коду, доцільність використаних патернів, продуктивність та відсутність зайвої складності.</p></section>
+<section class="block"><h2>🧩 Руйнування та продуктивність</h2>
+<p>У нашому прототипі ми нарізаємо модель на фрагменти в Unity Editor. До першого захоплення показуємо цілу модель, потім перемикаємося на окремі частини. Однакові фрагменти використовують спільний меш.</p>
+<p><strong>Перевірте, як уламки реагують на рух діри.</strong> Під час розвороту сила притягання спрямована до поточного центра діри. Уламки мають змінювати напрямок поступово, з урахуванням власної швидкості. Уникайте жорсткої прив’язки до руху пальця та польоту за наперед заданою траєкторією.</p>
+<p>Спосіб реалізації оберіть самі. Під час масового поглинання рух має залишатися плавним. Уламки, які діра вже остаточно захопила, безпечні для кулі, навіть якщо їх ще видно.</p></section>
+<section class="block"><h2>🎲 Як у нас побудовані рівні</h2>
+<p><strong>Перешкода → блок → рівень.</strong> Перешкода може розпадатися на фрагменти. Блок об’єднує перешкоди, їхнє розташування, рух і умови активації. Наприклад, дві скоби з кульками всередині складають один блок. Рівень утворюється з послідовності таких блоків.</p>
+<p>Ми використовуємо одну бібліотеку блоків для двох типів рівнів. Блоки, шаблони й готові комбінації плануємо створювати за допомогою AI, тому їх має бути зручно змінювати в конфігурації.</p>
+<ul><li><strong>Статичні рівні.</strong> Автор заздалегідь вибирає конкретні блоки й фіксує їхній порядок. Так можна познайомити гравця з новою механікою в потрібний момент.</li>
+<li><strong>Згенеровані рівні.</strong> Коли статичні рівні закінчуються, генератор вибирає шаблон складності, наприклад Easy → Medium → Easy. Кожну позицію заповнює випадковим блоком відповідної категорії. Якщо рівень довший, вибирає наступний шаблон і продовжує до потрібної довжини.</li></ul>
+<p class="note"><strong>Бонус за бажанням.</strong> Реалізуйте спрощений генератор на тих самих блоках. Достатньо двох шаблонів і вибору за номером рівня (seed). Після фінішу гравець переходить до наступного рівня, а після програшу повторює ту саму комбінацію. Для основного завдання достатньо одного статичного рівня.</p></section>
+<section class="block"><h2>👀 Перед завершенням роботи</h2>
+<p>На одній стіні повільно проведіть дірою вздовж краю, потім швидко перетніть її, кілька разів змініть напрямок і різко зупиніться. Покажіть цей момент у відео проходження. За рухом уламків має бути зрозуміло, що відбувається, навіть якщо вимкнути декоративні ефекти.</p>
+<p>Порівняйте свій запис із демо. Де опиняються уламки, коли діра вже рухається у зворотному напрямку?</p>
+<p><strong>Чи хочеться вам самим продовжувати грати?</strong></p>
+<p>Якщо залишився час, краще витратити його на керування й поглинання. Додаткові екрани та меню можуть зачекати.</p></section>
+<section class="block"><h2>⭐ Що оцінюватимемо</h2>
+<p>Найбільшу вагу мають якість основної механіки й те, наскільки близьким до оригіналу є геймплей. Виконання всіх формальних пунктів саме по собі не гарантує позитивної оцінки. Важливо, чи помічаєте ви відмінності та як самостійно доопрацьовуєте гру, щоб у неї було приємно грати.</p></section>
+<section class="block"><h2>📦 Готовий прототип</h2>
+<p>Надішліть у Djinni посилання на архів Unity-проєкту без папки Library і коротке відео проходження.</p>
+<p>Коротко розкажіть, що ви змінили після порівняння з оригіналом, що доручили AI й скільки часу витратили.</p></section></div>
+</main><script>
+if (location.protocol === 'https:' || location.protocol === 'http:') {
+  const player = document.getElementById('video-embed').content.cloneNode(true);
+  document.getElementById('video-preview').replaceWith(player);
+}
+const tabs = Array.from(document.querySelectorAll('[role=tab]'));
+function selectTab(active) {
+  for (const tab of tabs) {
+    tab.setAttribute('aria-selected', String(tab === active));
+    tab.tabIndex = tab === active ? 0 : -1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = tab !== active;
+  }
+  window.scrollTo(0, 0);
+}
+tabs.forEach((tab, index) => {
+  tab.onclick = () => selectTab(tab);
+  tab.onkeydown = event => {
+    if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+    const step = event.key === 'ArrowRight' ? 1 : -1;
+    const next = tabs[(index + step + tabs.length) % tabs.length];
+    next.focus();
+    selectTab(next);
+  };
+});
+selectTab(tabs[0]);
+</script></body></html>
