@@ -50,7 +50,9 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 - Obstacles are coloured per wall (original: all white); sound is synthesized (original has music + SFX).
 - Obstacle shapes (hearts, stars, sun, rings, X's, hexagons, honeycomb) are voxel masks on the chip grid, so
   their edges are stepped like the pieces they break into. Score carries across levels; a loss replays the same level (spec §8) and drops only that level's points.
-- (fill during feel passes)
+- Captured fragments inside the hole's `CaptureRadius` are safe for the balloon while stragglers left outside remain dangerous, preventing unfair hits during close saves.
+- Added a lightweight custom 2D `FallingObstacle` solver (`Block_Brackets`: V-ramps + destructible support bridge + upper shelf with compact rolling balls) matching the reference's brackets-with-balls mechanic without PhysX overhead.
+- Added a clear dashed `FinishLine` with `"FINISH"` text and 5 gently bobbing coloured hot-air balloons, plus a smooth darkened backdrop behind win/loss HUD screens.
 
 ## Credits
 - "Hot air balloon" by Poly by Google, CC-BY 3.0 (https://poly.pizza/m/8azSIUgP0ow).
