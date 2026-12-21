@@ -53,7 +53,7 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 - Captured fragments inside the hole's `CaptureRadius` are safe for the balloon while stragglers left outside remain dangerous, preventing unfair hits during close saves.
 - Added a lightweight custom 2D `FallingObstacle` solver (`Block_Brackets`: V-ramps + destructible support bridge + upper shelf with compact rolling balls) matching the reference's brackets-with-balls mechanic without PhysX overhead.
 - Added a clear dashed `FinishLine` with `"FINISH"` text and 5 gently bobbing coloured hot-air balloons, plus a smooth darkened backdrop behind win/loss HUD screens.
-- Hands-on feel pass (user): raised consume radius (`0.55 → 0.82`), attraction (`70 → 115`), damping (`2.5 → 3.6`), max speed (`25 → 32`), and tightened consume shrink (`0.22 → 0.14 s`) so chips get eaten briskly during tight hole swirls instead of piling up or drifting off while still showing clear reversal inertia.
+- Hands-on feel pass (user): iterated live in Play Mode to the final sweet spot — `ConsumeRadius` (`0.55 → 0.88`), `Attraction` (`70 → 195`), `Damping` (`2.5 → 5.0`), `MaxSpeed` (`25 → 42`), `MassJitter` (`0.35 → 0.28`), and `ConsumeDuration` (`0.22 → 0.11 s`) — brisk suction during tight hole swirls with crisp, readable inertia arcs on reversals.
 
 ## Credits
 - "Hot air balloon" by Poly by Google, CC-BY 3.0 (https://poly.pizza/m/8azSIUgP0ow).
