@@ -107,6 +107,7 @@ Assets/
 Docs/
   SPEC.md           Full translated task spec + our video observations
   SUBMISSION_NOTES.md  Running log: time, AI delegation, changes vs original (needed for delivery)
+  ASSETS.md         External assets to find (with search terms) + licence log of imported ones
   References/       Demo videos (git-ignored) + contact sheets (committed)
 ```
 `Assets/InputSystem_Actions.inputactions` — template project-wide actions asset; unused (we read `Pointer.current`), kept to avoid settings warnings.
