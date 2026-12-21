@@ -22,7 +22,7 @@ namespace Radial.Core
         [Header("Debris")]
         [SerializeField] private DebrisSettings _debrisSettings;
         [SerializeField] private Material _fragmentMaterial;
-        [SerializeField] private GridWall[] _walls;
+        [SerializeField] private FragmentedObstacle[] _obstacles;
 
         private HoleInput _holeInput;
         private DebrisSystem _debris;
@@ -36,9 +36,10 @@ namespace Radial.Core
             _holeView.Apply(_holeSettings);
 
             int capacity = 0;
-            foreach (GridWall wall in _walls)
-                capacity += wall.FragmentCount;
+            foreach (FragmentedObstacle obstacle in _obstacles)
+                capacity += obstacle.FragmentCount;
             _debris = new DebrisSystem(_debrisSettings, capacity);
+            _debris.ObstacleBroken += index => _obstacles[index].SetBroken(true);
             _fragmentRenderer = new FragmentRenderer(_fragmentMaterial, capacity);
 
             ResetLevel();
@@ -53,7 +54,7 @@ namespace Radial.Core
             float dt = Time.deltaTime;
             _hole.Tick(_holeInput.ReadScreenDelta(), dt);
             _debris.Tick(_hole.Center, _holeSettings, dt);
-            _fragmentRenderer.Render(_debris.Fragments);
+            _fragmentRenderer.Render(_debris);
 #if UNITY_EDITOR
             // Live-tune radii in Play Mode; settings asset edits don't notify the view.
             _holeView.Apply(_holeSettings);
@@ -65,8 +66,12 @@ namespace Radial.Core
             _hole.ResetTo(_holeStartOffset);
             _debris.Clear();
             _fragmentRenderer.Clear();
-            foreach (GridWall wall in _walls)
-                wall.Register(_debris, _fragmentRenderer);
+            // Registration order defines obstacle indices used by ObstacleBroken.
+            for (int i = 0; i < _obstacles.Length; i++)
+            {
+                int index = _obstacles[i].Register(_debris, _fragmentRenderer);
+                Debug.Assert(index == i, "Obstacle index mismatch.");
+            }
         }
     }
 }

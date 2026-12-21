@@ -52,21 +52,29 @@ namespace Radial.Debris
             _counts.Clear();
         }
 
-        public void Render(ReadOnlySpan<Fragment> fragments)
+        public void Render(DebrisSystem debris)
         {
             for (int m = 0; m < _counts.Count; m++)
                 _counts[m] = 0;
 
+            ReadOnlySpan<Fragment> fragments = debris.Fragments;
             for (int i = 0; i < fragments.Length; i++)
             {
                 ref readonly Fragment f = ref fragments[i];
                 if (f.State == FragmentState.Dead)
                     continue;
+                // Intact obstacles draw their seamless whole mesh instead of pieces.
+                if (f.State == FragmentState.Attached && !debris.IsObstacleBroken(f.ObstacleIndex))
+                    continue;
+
+                Quaternion rotation = Quaternion.Euler(0f, 0f, f.Rotation);
+                if (f.TumbleAngle != 0f)
+                    rotation *= Quaternion.AngleAxis(f.TumbleAngle, new Vector3(f.TumbleAxis.x, f.TumbleAxis.y, 0f));
 
                 int count = _counts[f.MeshId];
                 _matrices[f.MeshId][count] = Matrix4x4.TRS(
                     new Vector3(f.Position.x, f.Position.y, 0f),
-                    Quaternion.Euler(0f, 0f, f.Rotation),
+                    rotation,
                     new Vector3(f.Scale, f.Scale, f.Scale));
                 _counts[f.MeshId] = count + 1;
             }

@@ -70,12 +70,12 @@ Plain MonoBehaviours + plain C# classes, one composition root. Keep it flat and 
 | `HoleController` | MonoBehaviour | Moves hole toward target (tunable smoothing), clamps to screen, exposes `Center`, `Velocity`. |
 | `DebrisSystem` | C# class | Owns all fragment data arrays; detach / simulate / consume. The heart of the game. |
 | `FragmentRenderer` | C# class | Builds matrices per mesh batch, calls `RenderMeshInstanced`. |
-| `FragmentedObstacle` | MonoBehaviour | Authored obstacle: whole mesh + baked fragment list (shared mesh id, local pose, size). Shows whole mesh until first capture. |
+| `FragmentedObstacle` | MonoBehaviour | Authored obstacle: `Whole` child mesh + baked chip positions + one shared chip mesh. Shows whole mesh until `DebrisSystem.ObstacleBroken`. |
 | `ObstacleMotion` (`Rotator`, `Mover`) | MonoBehaviour | Simple deterministic motion; activates when block enters view. |
 | `Balloon` | MonoBehaviour | Constant rise; circle-vs-fragment collision → `GameSession.Lose()`. |
 | `LevelBuilder` | C# class | Instantiates block prefabs from a `LevelDefinition` stacked along Y. |
 | `LevelGenerator` (bonus) | C# class | Seeded: template → difficulty slots → random block per category. |
-| `WallSlicer` | Editor tool | Slices a box wall into an X×Y grid of beveled pieces with thickness, bakes fragment data. |
+| `WallSlicer` | Editor tool | **Slice** button on `FragmentedObstacle`: X×Y grid of equal unbeveled boxes keeping full thickness; meshes saved to `Art/Meshes`, dedup by size. |
 
 **Update order** (single `Update` in `GameBootstrap`, explicit, no per-object `Update` chains):
 input → hole → obstacle motion → debris (detach, simulate, consume) → balloon collision → render.
@@ -162,7 +162,7 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
 
 ## What's Running Right Now
 
-§0–§2 done (feel pass pending): `GameBootstrap` runs input → hole → `DebrisSystem` → `FragmentRenderer`. Test obstacles are runtime `GridWall`s (no seamless whole mesh yet — §3). No balloon / game loop yet. See `TASKS.md`.
+§0–§3 done (§2 hands-on feel pass pending): `GameBootstrap` runs input → hole → `DebrisSystem` → `FragmentRenderer`. Two editor-sliced `FragmentedObstacle` walls in `Game.unity`. No balloon / game loop yet. See `TASKS.md`.
 
 ## Gotchas
 
@@ -171,12 +171,13 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
 
 - Android defaults to **30 fps** — set `Application.targetFrameRate = 60` in `GameBootstrap`.
 
-- Camera: perspective, at (0, 0, -30), no rotation, FOV 33° → visible plane z=0 is ≈ 8.4 × 17.8 units
+- Camera: perspective, at (0, 0, -20), no rotation, FOV 47.9° → visible plane z=0 is ≈ 8.4 × 17.8 units
   at 9:19.5. `HoleController` assumes this (no camera rotation). Template Global Volume adds a vignette.
 - Hole is in **camera space**; its world velocity includes camera scroll. Use world velocity for
   debris/detach math, screen offset for input.
 - Wall must look seamless before first capture → draw the whole mesh, swap to fragments on first
-  detach (fragment meshes must line up exactly with the whole mesh).
+  detach. Whole renderer and `FragmentRenderer` must share material + shadow settings (both no shadows)
+  or the swap pops. Don't bevel chips: bevels draw a groove grid on the intact remainder.
 - `RenderMeshInstanced`: material needs *Enable GPU Instancing*; `FragmentRenderer` splits draws into
   ≤1023-instance calls. Fragment meshes are baked at final size (scale 1; shrink only on consume).
 - Obstacles may move in XY and rotate around Z only — `DebrisSystem` reads `eulerAngles.z` and ignores scale.

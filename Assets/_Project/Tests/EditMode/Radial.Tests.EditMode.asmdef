@@ -3,6 +3,7 @@
     "rootNamespace": "Radial.Tests",
     "references": [
         "Radial.Runtime",
+        "Radial.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

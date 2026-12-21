@@ -28,6 +28,11 @@ namespace Radial.Debris
         public ReadOnlySpan<Fragment> Fragments => _fragments.AsSpan(0, _count);
         public int ConsumedThisFrame { get; private set; }
 
+        // Fires once per obstacle on its first detached fragment: time to swap the whole mesh for pieces.
+        public event Action<int> ObstacleBroken;
+
+        public bool IsObstacleBroken(int index) => _obstacles[index].IsBroken;
+
         public int AddObstacle(Transform transform)
         {
             _obstacles.Add(new Obstacle(transform));
@@ -85,7 +90,15 @@ namespace Radial.Debris
                         f.Position = obstacle.ToWorld(f.LocalPosition);
                         f.Rotation = obstacle.Rotation + f.LocalRotation;
                         if ((holeCenter - f.Position).sqrMagnitude < captureSq)
+                        {
                             Detach(ref f, obstacle.PointVelocity(f.LocalPosition, deltaTime));
+                            if (!obstacle.IsBroken)
+                            {
+                                obstacle.IsBroken = true;
+                                ObstacleBroken?.Invoke(f.ObstacleIndex);
+                            }
+                        }
+
                         break;
 
                     case FragmentState.Free:
@@ -106,6 +119,7 @@ namespace Radial.Debris
                         f.Position = holeCenter + f.LocalPosition * remaining;
                         f.Scale = remaining;
                         f.Rotation += f.AngularVelocity * dt;
+                        f.TumbleAngle += f.AngularVelocity * _settings.TumbleRatio * dt;
                         break;
                 }
             }
@@ -130,6 +144,7 @@ namespace Radial.Debris
             f.AngularVelocity *= Mathf.Exp(-s.SpinDamping * dt);
             f.Position += f.Velocity * dt;
             f.Rotation += f.AngularVelocity * dt;
+            f.TumbleAngle += f.AngularVelocity * s.TumbleRatio * dt;
         }
 
         public static float Falloff(float distance, float captureRadius, float influenceRadius)
@@ -147,6 +162,8 @@ namespace Radial.Debris
             float kick = RandomRange(0f, _settings.DetachKick);
             f.Velocity = obstacleVelocity + new Vector2(Mathf.Cos(kickAngle), Mathf.Sin(kickAngle)) * kick;
             f.AngularVelocity = RandomRange(-_settings.MaxSpin, _settings.MaxSpin);
+            float tumbleAngle = RandomRange(0f, 2f * Mathf.PI);
+            f.TumbleAxis = new Vector2(Mathf.Cos(tumbleAngle), Mathf.Sin(tumbleAngle));
             f.State = FragmentState.Free;
         }
 
@@ -176,6 +193,7 @@ namespace Radial.Debris
 
             public Vector2 Position { get; private set; }
             public float Rotation { get; private set; }
+            public bool IsBroken { get; set; }
 
             private float _cos = 1f;
             private float _sin;

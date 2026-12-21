@@ -53,6 +53,26 @@ namespace Radial.Tests
         }
 
         [Test]
+        public void ObstacleBroken_FiresOnceOnFirstDetach()
+        {
+            DebrisSystem debris = CreateSystem(2);
+            int obstacle = debris.AddObstacle(_obstacle.transform);
+            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f, 0);
+            debris.AddFragment(obstacle, new Vector2(0.2f, 0f), 0f, 0.1f, 0);
+            int fired = 0;
+            debris.ObstacleBroken += _ => fired++;
+
+            debris.Tick(FarAway, _hole, Dt);
+            Assert.That(debris.IsObstacleBroken(obstacle), Is.False);
+
+            debris.Tick(Vector2.zero, _hole, Dt);
+            debris.Tick(Vector2.zero, _hole, Dt);
+
+            Assert.That(fired, Is.EqualTo(1));
+            Assert.That(debris.IsObstacleBroken(obstacle), Is.True);
+        }
+
+        [Test]
         public void Detach_InheritsObstaclePointVelocity()
         {
             DebrisSystem debris = CreateSystem(1);

@@ -16,6 +16,8 @@ namespace Radial.Debris
         public Vector2 Velocity;
         public float Rotation;         // degrees around Z
         public float AngularVelocity;  // degrees per second
+        public Vector2 TumbleAxis;     // in-plane axis of the out-of-plane tumble that shows chip thickness
+        public float TumbleAngle;      // degrees
         public float Scale;
         public float Mass;
         public float Radius;
