@@ -21,13 +21,13 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 | Remove unused template packages | ✅ | Removed via Package Manager: visualscripting, multiplayer.center, collab-proxy, ai.navigation, timeline, cinemachine |
 | Portrait setup: Android, portrait orientation, Mobile quality tier | ✅ | Active target Android, IL2CPP + ARM64, orientation Portrait, Android → `Mobile` quality tier, app id `com.prototype.radialremake`. Game view 1080×1920 is per-user (UserSettings) — set by hand in Game view |
 
-## 1. Hole control (≈ 1 h) — top priority ✅ (visual polish → §6)
+## 1. Hole control (≈ 1 h) — top priority ✅
 | Item | Status | Notes |
 |---|---|---|
 | `HoleSettings` SO (radii, smoothing, sensitivity) | ✅ | `Configs/Settings/HoleSettings.asset`: visual 0.65, consume 0.55, capture 1.8, sensitivity 1, sharpness 30 — first guess, tune in §2 |
 | `HoleInput`: relative drag via `Pointer.current` | ✅ | Verified in Play Mode with queued mouse events: press = no jump, 200×100 px → exact world delta |
 | `HoleController`: smoothing, screen clamp, `Center`, world `Velocity` | ✅ | Exponential follow (frame-rate independent), clamp keeps disc on screen. EditMode tests ×4 |
-| Hole visual: black disc + spiral, two guide rings | 🔶 | `Prefabs/Hole.prefab`: dark disc + capture ring (LineRenderer). Missing: spiral, 2nd guide ring, spin — §6 polish |
+| Hole visual: black disc + spiral, two guide rings | ✅ | Done in §6 |
 
 ## 2. Debris simulation (≈ 2 h) — top priority 🔶 (hands-on feel pass left)
 | Item | Status | Notes |
@@ -67,13 +67,13 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 | Block C: third block (e.g. funnels / shapes) | ✅ | `Block_Funnel` (h 20): non-destructible dark `\ /` funnel + side walls (`SolidObstacle`, kills balloon; 0.77 u clearance on the balloon path), sliced cluster, moving + static bars |
 | Level length tuned to 20–30 s | ✅ | Finish y 62, balloon from −5.3 at 2.5 u/s ≈ 27 s. 1454 fragments (>1023 batch split now used). Idle run loses at block B sliders (y≈37.6) |
 
-## 6. Feel & polish (≈ 1 h, spend leftover time here)
+## 6. Feel & polish (≈ 1 h, spend leftover time here) 🔶 (hands-on pass by user left)
 | Item | Status | Notes |
 |---|---|---|
-| Feel pass #2: record spec §9 routine, compare with demo frames | ❌ | Note differences in SUBMISSION_NOTES |
-| Toggle for decorative effects (spec: motion must read without them) | ❌ | |
-| Juice: hole pulse on consume, light camera shake, subtle audio (optional) | ❌ | Only after feel is right |
-| Hole look: spiral (procedural shader, no texture), spin, 2nd guide ring | ❌ | Moved from §1 |
+| Feel pass #2: record spec §9 routine, compare with demo frames | ✅ | Scripted routine (balloon parked, decor off): slow edge drag → fast cross → 3 reversals → hard stop. Sheet: `Docs/References/feel_pass2_sheet.png`. Trail lags the hole, overshoots on reversal and arcs back, converges after stop. Differences in SUBMISSION_NOTES. Hands-on pass still the user's |
+| Toggle for decorative effects (spec: motion must read without them) | ✅ | `GameBootstrap._decorativeEffects` (V key in dev builds): spiral spin (`_RadialDecor` global) + consume pulse. Routine above ran with it off |
+| Juice: hole pulse on consume, light camera shake, subtle audio (optional) | 🔶 | Consume pulse ✅, balloon pop burst (particles, red/white) ✅. Camera shake skipped: the hole lives in camera space, shake would move it. Audio skipped (no SFX assets yet, `Docs/ASSETS.md` #2–3) |
+| Hole look: spiral (procedural shader, no texture), spin, 2nd guide ring | ✅ | `Art/Shaders/HoleSpiral.shader` on a quad: dark core, 4 white arms, dark red rim, AA edge. Guide ring at 1.8× hole radius |
 
 ## 7. Performance (≈ 0.5 h)
 | Item | Status | Notes |

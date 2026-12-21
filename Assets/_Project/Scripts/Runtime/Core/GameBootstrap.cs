@@ -13,6 +13,7 @@ namespace Radial.Core
     public sealed class GameBootstrap : MonoBehaviour
     {
         private const int TargetFrameRate = 60;
+        private static readonly int DecorId = Shader.PropertyToID("_RadialDecor");
 
         [SerializeField] private Camera _camera;
         [SerializeField] private HoleSettings _holeSettings;
@@ -34,6 +35,8 @@ namespace Radial.Core
 
         [Header("UI")]
         [SerializeField] private GameHud _hud;
+        [Tooltip("Spiral spin, consume pulse. Off = check that debris motion alone reads (spec §9). V toggles in dev builds.")]
+        [SerializeField] private bool _decorativeEffects = true;
 
         private readonly GameSession _session = new();
         private HoleInput _holeInput;
@@ -80,6 +83,8 @@ namespace Radial.Core
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
                 _session.Restart();
+            if (Keyboard.current != null && Keyboard.current.vKey.wasPressedThisFrame)
+                _decorativeEffects = !_decorativeEffects;
 #endif
             // A fresh press after the attempt ended restarts; a finger still held from the crash doesn't.
             if (_session.State != GameState.Playing && Pointer.current != null && Pointer.current.press.wasPressedThisFrame)
@@ -107,6 +112,8 @@ namespace Radial.Core
             }
 
             _fragmentRenderer.Render(_debris);
+            Shader.SetGlobalFloat(DecorId, _decorativeEffects ? 1f : 0f);
+            _holeView.Tick(_debris.ConsumedThisFrame, _decorativeEffects, dt);
             _hud.SetProgress(Mathf.InverseLerp(_balloonStart.y, _finishY, _balloon.Position.y));
 #if UNITY_EDITOR
             // Live-tune radii in Play Mode; settings asset edits don't notify the view.

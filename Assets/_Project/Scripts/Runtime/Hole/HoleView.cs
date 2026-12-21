@@ -2,20 +2,45 @@ using UnityEngine;
 
 namespace Radial.Hole
 {
-    // Placeholder visual: dark disc + capture ring. Spiral and polish come later.
+    // Spiral disc (procedural shader on a quad) + capture ring + inner guide ring.
     public sealed class HoleView : MonoBehaviour
     {
         private const float RingDepthOffset = -0.01f;
 
         [SerializeField] private Transform _disc;
         [SerializeField] private LineRenderer _captureRing;
+        [SerializeField] private LineRenderer _guideRing;
+        [Tooltip("Inner guide ring radius relative to the hole radius (demo: ~1.6–2x).")]
+        [SerializeField, Min(1f)] private float _guideRingScale = 1.8f;
         [SerializeField, Min(8)] private int _ringSegments = 64;
+
+        [Header("Consume pulse (decorative)")]
+        [SerializeField, Min(0f)] private float _pulsePerFragment = 0.03f;
+        [SerializeField, Min(0f)] private float _maxPulse = 0.25f;
+        [SerializeField, Min(0f)] private float _pulseDecay = 10f;
+
+        private float _diameter;
+        private float _pulse;
 
         public void Apply(HoleSettings settings)
         {
-            float diameter = 2f * settings.VisualRadius;
-            _disc.localScale = new Vector3(diameter, _disc.localScale.y, diameter);
+            _diameter = 2f * settings.VisualRadius;
             BuildRing(_captureRing, settings.CaptureRadius);
+            BuildRing(_guideRing, settings.VisualRadius * _guideRingScale);
+            ApplyScale();
+        }
+
+        public void Tick(int consumedThisFrame, bool decorative, float deltaTime)
+        {
+            _pulse = decorative ? Mathf.Min(_maxPulse, _pulse + consumedThisFrame * _pulsePerFragment) : 0f;
+            _pulse *= Mathf.Exp(-_pulseDecay * deltaTime);
+            ApplyScale();
+        }
+
+        private void ApplyScale()
+        {
+            float size = _diameter * (1f + _pulse);
+            _disc.localScale = new Vector3(size, size, 1f);
         }
 
         private void BuildRing(LineRenderer ring, float radius)

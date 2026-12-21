@@ -12,6 +12,7 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 | 2026-12-21 | §3 Sliced wall | | |
 | 2026-12-21 | §4 Balloon & game loop | | |
 | 2026-12-21 | §5 Level content | | |
+| 2026-12-21 | §6 Feel & polish | | |
 
 ## AI delegation
 | Area | AI did | Human decided / reviewed |
@@ -22,9 +23,14 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 | §3 Sliced wall | Wrote WallSlicer editor tool + inspector button, FragmentedObstacle whole→pieces swap, out-of-plane tumble, tests; checked seams in Play Mode captures | No bevels (keeps remainder seamless), tumble to show thickness, camera closer |
 | §4 Balloon & loop | Wrote BalloonController, GameSession, GameHud, collision query + tests; built balloon prefab, HUD canvas, wiring via Unity CLI; verified Lost/Won/restart in Play Mode | Started the item; loop rules from spec (instant retry, consumed debris safe) |
 | §5 Level content | Wrote BlockDefinition/LevelDefinition/LevelBuilder, Rotator/Mover, SolidObstacle + tests; generated 3 block prefabs and Level_01 via Unity CLI; checked idle run and funnel clearance | Block C = sliced bars + non-destructible dark funnel; counter the idle hole by level design only |
+| §6 Feel & polish | Wrote spiral shader, guide ring, consume pulse, balloon pop, decor toggle; scripted the §9 routine in Play Mode and compared frames with the demo | Started the item; hands-on feel pass pending |
 
 ## Changes after comparing with the original
 - Removed the tangential swirl force: it made pieces orbit the hole forever; the original pulls them straight in.
+- Feel pass #2 (scripted §9 routine, decor off): debris trail lags the hole after a fast cross, overshoots on
+  each reversal and arcs back, converges in ~0.3 s after a hard stop — matches the demo's behaviour.
+  Our cloud spreads a bit wider than the demo's on reversals (lighter damping); kept for readable inertia.
+- No camera shake (the demo has none visible either; with a camera-space hole it would also shake the hole).
 - (fill during feel passes)
 
 ## Credits

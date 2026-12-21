@@ -168,14 +168,18 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
 
 ## What's Running Right Now
 
-§0–§5 done (§2 hands-on feel pass pending): `GameBootstrap` builds `Level_01` (3 block prefabs) at load,
-then runs balloon → camera → hole → obstacle motion → debris → collision (fragments + solids) → render →
-HUD. ≈27 s level, 1454 fragments. Lose = tap to retry (in-place reset). See `TASKS.md`.
+§0–§6 done (hands-on feel pass by user pending): `GameBootstrap` builds `Level_01` (3 block prefabs)
+at load, then runs balloon → camera → hole → obstacle motion → debris → collision (fragments + solids) →
+render → HUD/hole view. ≈27 s level, 1454 fragments. Spiral hole shader, balloon pop, decor toggle (V).
+Next: §7 performance on Android. See `TASKS.md`.
 
 ## Gotchas
 
 - **Never add a constant tangential (swirl) force to debris.** Balanced by damping it creates stable
   orbits outside the consume radius (fragments circle forever). Vortex look belongs to the hole visual.
+
+- New URP shaders show **cyan** in the Editor on first use while variants compile async — not a bug;
+  capture again.
 
 - Android defaults to **30 fps** — set `Application.targetFrameRate = 60` in `GameBootstrap`.
 
