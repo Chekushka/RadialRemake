@@ -23,6 +23,7 @@ visible thickness, instant retry. Bonus: seeded level generator (2 templates).
 | Input System (`Pointer.current`) | One code path for touch + mouse. No legacy `Input`. |
 | `Graphics.RenderMeshInstanced` | Draws fragments: one shared mesh per fragment shape, GPU instancing. |
 | ScriptableObjects | Tuning settings, block library, levels, generator templates. |
+| Packages (manifest) | URP 17.3, Input System 1.20, uGUI 2.0 (incl. TMP), Test Framework 1.6, Pipeline 1.2 (Unity CLI bridge), IDE packages. Template extras + Cinemachine removed — camera follow is one line. |
 | uGUI + TextMeshPro | Minimal HUD (progress, retry). No `OnGUI`. |
 | Unity Test Framework (EditMode) | Pure-math tests: debris integration, generator determinism. |
 
@@ -108,7 +109,7 @@ Docs/
   SUBMISSION_NOTES.md  Running log: time, AI delegation, changes vs original (needed for delivery)
   References/       Demo videos (git-ignored) + contact sheets (committed)
 ```
-Template sample content (`Assets/TutorialInfo`, `Readme.asset`, sample scene) — delete during setup.
+`Assets/InputSystem_Actions.inputactions` — template project-wide actions asset; unused (we read `Pointer.current`), kept to avoid settings warnings.
 
 ## Key Data Types
 
@@ -160,9 +161,11 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
 
 ## What's Running Right Now
 
-Fresh project from the URP 3D template + docs. No gameplay code yet. See `TASKS.md`.
+§0 setup done: `Game.unity` (camera, directional light, global volume), Android/portrait settings, lean package set. No gameplay code yet. See `TASKS.md`.
 
 ## Gotchas
+
+- Android defaults to **30 fps** — set `Application.targetFrameRate = 60` in `GameBootstrap`.
 
 - Hole is in **camera space**; its world velocity includes camera scroll. Use world velocity for
   debris/detach math, screen offset for input.

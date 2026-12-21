@@ -17,9 +17,9 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 | Docs: AGENTS.md, CLAUDE.md, TASKS.md, Docs/SPEC.md | ✅ | |
 | Folder structure + asmdefs (Runtime / Editor / Tests) | ✅ | |
 | Local git + Unity .gitignore, first commit | ✅ | |
-| Remove template sample content, create `Game.unity` | 🔶 | `TutorialInfo` + `Readme.asset` deleted. Left: replace `Assets/Scenes/SampleScene` with `_Project/Scenes/Game.unity`, update Build Profile scene list |
-| Remove unused template packages (via Package Manager / `unity-package-management`, not by hand) | ❌ | Candidates: `visualscripting`, `multiplayer.center`, `collab-proxy`, `ai.navigation`, `timeline`. `cinemachine` (added by CLI) — drop unless camera needs it; simple Y-follow is one line |
-| Portrait setup: Android, portrait orientation, Game view 1080×1920, Mobile quality tier | ❌ | |
+| Remove template sample content, create `Game.unity` | ✅ | SampleScene moved (GUID kept) → `_Project/Scenes/Game.unity`, only scene in build; volume profile → `Settings/GameVolumeProfile.asset` |
+| Remove unused template packages | ✅ | Removed via Package Manager: visualscripting, multiplayer.center, collab-proxy, ai.navigation, timeline, cinemachine |
+| Portrait setup: Android, portrait orientation, Mobile quality tier | ✅ | Active target Android, IL2CPP + ARM64, orientation Portrait, Android → `Mobile` quality tier, app id `com.prototype.radialremake`. Game view 1080×1920 is per-user (UserSettings) — set by hand in Game view |
 
 ## 1. Hole control (≈ 1 h) — top priority
 | Item | Status | Notes |
