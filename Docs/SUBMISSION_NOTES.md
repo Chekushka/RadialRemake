@@ -32,6 +32,7 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 | §5 Shapes + run score | Shape masks + union mesh in the slicer, 6 shape blocks + Level_01 update via Unity CLI, run score with best, previews of every block, tests | Asked for interesting shapes and total score; chose all shapes, score as a run ending on loss, Level_01 update |
 | §8 Generator | Wrote BlockLibrary, DifficultyTemplate, LevelProgression, LevelGenerator, level rebuild on win, HUD level label, tests; generated 3 more blocks and configs via Unity CLI; checked levels 1–6 in Play Mode | Started the bonus item |
 | Spec audit | Ran an independent read-only audit agent (spec vs code/assets/docs); fixed loss → same level, removed dead `HoleController.Velocity`, refreshed stale AGENTS/TASKS facts | Asked for the audit and the fixes |
+| Volume pass | Re-sliced all 12 blocks at 1.2 u thickness via WallSlicer, removed old meshes, compared 4 lighting variants in Play Mode captures, applied the chosen one | Asked for more volume (spec §4); chose thicker obstacles + face lighting over stronger tumble / outline bevel |
 
 ## Changes after comparing with the original
 - Removed the tangential swirl force: it made pieces orbit the hole forever; the original pulls them straight in.

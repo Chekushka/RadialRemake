@@ -40,7 +40,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 555593105519527516}
-  m_Mesh: {fileID: 4300000, guid: 4c3e32685d6ae174a90e67a6cf35eb54, type: 2}
+  m_Mesh: {fileID: 4300000, guid: bec18f250abc22942b29665b94ba67c4, type: 2}
 --- !u!23 &4284331792831738097
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -135,10 +135,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e12fda3961797f4aa57c606afb2dbbd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Radial.Runtime::Radial.Obstacles.FragmentedObstacle
-  _size: {x: 5.06, y: 0.66, z: 0.6}
+  _size: {x: 5.06, y: 0.66, z: 1.2}
   _targetCellSize: 0.22
+  _shape: 0
   _wholeRenderer: {fileID: 7107413375922210560}
-  _fragmentMesh: {fileID: 4300000, guid: 58cf14c0019fe954f910dfb7b9c7090a, type: 2}
+  _fragmentMesh: {fileID: 4300000, guid: 96210c349f2011a4789194901b508073, type: 2}
   _fragmentRadius: 0.11000001
   _fragmentPositions:
   - {x: -2.42, y: -0.22}
@@ -256,10 +257,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e12fda3961797f4aa57c606afb2dbbd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Radial.Runtime::Radial.Obstacles.FragmentedObstacle
-  _size: {x: 3.08, y: 1.32, z: 0.6}
+  _size: {x: 3.08, y: 1.32, z: 1.2}
   _targetCellSize: 0.22
+  _shape: 0
   _wholeRenderer: {fileID: 6788615526197226910}
-  _fragmentMesh: {fileID: 4300000, guid: 58cf14c0019fe954f910dfb7b9c7090a, type: 2}
+  _fragmentMesh: {fileID: 4300000, guid: 96210c349f2011a4789194901b508073, type: 2}
   _fragmentRadius: 0.11000001
   _fragmentPositions:
   - {x: -1.43, y: -0.55}
@@ -436,7 +438,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6644239085703123668}
-  m_Mesh: {fileID: 4300000, guid: 2a3a9c7c25dfea94aa3d567f3995b84a, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 6d2889efa1a00844eaded8c4aae37386, type: 2}
 --- !u!23 &1956229720271942172
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -579,10 +581,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e12fda3961797f4aa57c606afb2dbbd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Radial.Runtime::Radial.Obstacles.FragmentedObstacle
-  _size: {x: 0.66, y: 5.06, z: 0.6}
+  _size: {x: 0.66, y: 5.06, z: 1.2}
   _targetCellSize: 0.22
+  _shape: 0
   _wholeRenderer: {fileID: 1956229720271942172}
-  _fragmentMesh: {fileID: 4300000, guid: 58cf14c0019fe954f910dfb7b9c7090a, type: 2}
+  _fragmentMesh: {fileID: 4300000, guid: 96210c349f2011a4789194901b508073, type: 2}
   _fragmentRadius: 0.11000001
   _fragmentPositions:
   - {x: -0.22, y: -2.42}
@@ -694,7 +697,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7729457206516940120}
-  m_Mesh: {fileID: 4300000, guid: 8ceaa51ec15966d44a2fc7daebfb6e78, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 7ff565baf19eaf14097f52e36168f4c9, type: 2}
 --- !u!23 &7107413375922210560
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -790,10 +793,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e12fda3961797f4aa57c606afb2dbbd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Radial.Runtime::Radial.Obstacles.FragmentedObstacle
-  _size: {x: 3.08, y: 1.32, z: 0.6}
+  _size: {x: 3.08, y: 1.32, z: 1.2}
   _targetCellSize: 0.22
+  _shape: 0
   _wholeRenderer: {fileID: 4284331792831738097}
-  _fragmentMesh: {fileID: 4300000, guid: 58cf14c0019fe954f910dfb7b9c7090a, type: 2}
+  _fragmentMesh: {fileID: 4300000, guid: 96210c349f2011a4789194901b508073, type: 2}
   _fragmentRadius: 0.11000001
   _fragmentPositions:
   - {x: -1.43, y: -0.55}
@@ -936,7 +940,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8092752723737569233}
-  m_Mesh: {fileID: 4300000, guid: 4c3e32685d6ae174a90e67a6cf35eb54, type: 2}
+  m_Mesh: {fileID: 4300000, guid: bec18f250abc22942b29665b94ba67c4, type: 2}
 --- !u!23 &6788615526197226910
 MeshRenderer:
   m_ObjectHideFlags: 0

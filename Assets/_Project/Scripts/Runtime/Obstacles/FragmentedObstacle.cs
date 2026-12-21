@@ -8,7 +8,7 @@ namespace Radial.Obstacles
     public sealed class FragmentedObstacle : MonoBehaviour
     {
         [Header("Slicing (edit, then press Slice)")]
-        [SerializeField] private Vector3 _size = new(6.6f, 2.64f, 0.6f);
+        [SerializeField] private Vector3 _size = new(6.6f, 2.64f, 1.2f);
         [SerializeField, Min(0.02f)] private float _targetCellSize = 0.22f;
         [Tooltip("Cells outside the shape are dropped; the shape fills the Size box.")]
         [SerializeField] private ObstacleShape _shape = ObstacleShape.Rectangle;

@@ -46,7 +46,7 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 |---|---|---|
 | `WallSlicer` editor tool: X×Y grid, thickness, identical pieces share mesh | ✅ | **Slice** button on `FragmentedObstacle` inspector. Cells stretched to fill exactly; meshes saved as `Art/Meshes/Chip_*.asset` / `Whole_*.asset` (dedup by size → both walls share one chip mesh). **No bevels** on purpose: beveled chips would draw a groove grid over the intact remainder |
 | `FragmentedObstacle`: whole mesh until first capture, then fragments | ✅ | `DebrisSystem.ObstacleBroken` → hide whole mesh; `FragmentRenderer` skips attached pieces of intact obstacles. Verified seamless before and after the swap |
-| Inner cut visible: side faces shaded (lighting / darker side color) | ✅ | Template directional light: bottom/left cut faces read as a darker band. Free chips also tumble out of plane (`TumbleRatio`, 0 = flat 2D spin) so thickness shows in flight |
+| Inner cut visible: side faces shaded (lighting / darker side color) | ✅ | Obstacles 1.2 u thick (was 0.6; all blocks re-sliced). Key light from upper-right-front (45°, 325°, 1.8) + Trilight ambient (sky 0.62/0.66/0.74, equator 0.36/0.38/0.44, ground 0.24/0.20/0.30): front, lit side and tinted dark bottom read as three tones. Free chips also tumble out of plane (`TumbleRatio`, 0 = flat 2D spin) so thickness shows in flight |
 | Camera: front view, perspective with narrow FOV so side faces read | ✅ | Moved to z = -20, FOV 47.9° (same 17.78-unit visible height, stronger perspective on cut faces) |
 
 ## 4. Balloon & game loop (≈ 1 h) ✅

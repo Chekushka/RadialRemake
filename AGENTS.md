@@ -85,7 +85,7 @@ Plain MonoBehaviours + plain C# classes, one composition root. Keep it flat and 
 | `LevelBuilder` | static class | Instantiates block prefabs from a `LevelDefinition` stacked along Y (prefab pivot = block bottom centre); returns finish Y. |
 | `LevelProgression` | ScriptableObject | Level N → blocks: static `LevelDefinition`s first, then `LevelGenerator` (seed = N). |
 | `LevelGenerator` (bonus) | static class | Seeded: template → difficulty slots → random block of that category from `BlockLibrary`; repeats templates to the block count. |
-| `WallSlicer` | Editor tool | **Slice** button on `FragmentedObstacle`: X×Y grid of equal unbeveled boxes keeping full thickness, masked by `ObstacleShape` (circle, ring, diamond, triangle, star, sun, heart, X, hexagon, honeycomb); whole mesh = union of kept cells (outer faces only); meshes saved to `Art/Meshes`, dedup by shape + size. |
+| `WallSlicer` | Editor tool | **Slice** button on `FragmentedObstacle`: X×Y grid of equal unbeveled boxes keeping full thickness, masked by `ObstacleShape` (circle, ring, diamond, triangle, star, sun, heart, X, hexagon, honeycomb); whole mesh = union of kept cells (outer faces only); meshes saved to `Art/Meshes`, dedup by shape + size. Obstacles are 1.2 u thick (solids too). |
 
 **Update order** (single `Update` in `GameBootstrap`, explicit, no per-object `Update` chains):
 input → hole → obstacle motion → debris (detach, simulate, consume) → balloon collision → feedback
