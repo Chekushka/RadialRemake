@@ -15,5 +15,5 @@ MonoBehaviour:
   _startY: 4
   _blocks:
   - {fileID: 11400000, guid: f7b20c6d907b4044da613e18b3bb56df, type: 2}
-  - {fileID: 11400000, guid: 416deffb18798e4448141f21d7bc9550, type: 2}
+  - {fileID: 11400000, guid: d1d068fed87c92a46944ef01bb5b4434, type: 2}
   - {fileID: 11400000, guid: c9a75677a64bb614586ae5148fa7aa40, type: 2}

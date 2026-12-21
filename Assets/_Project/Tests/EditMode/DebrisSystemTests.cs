@@ -53,23 +53,28 @@ namespace Radial.Tests
         }
 
         [Test]
-        public void OverlapsDangerous_HitsAttachedAndFree_IgnoresConsumed()
+        public void OverlapsDangerous_FreeInsideCaptureIsSafe_StragglerOutsideIsDangerous_ConsumedAlwaysSafe()
         {
             DebrisSystem debris = CreateSystem(1);
             int obstacle = debris.AddObstacle(_obstacle.transform);
             debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f, 0);
 
-            Assert.That(debris.OverlapsDangerous(new Vector2(0.45f, 0f), 0.4f), Is.True, "attached");
-            Assert.That(debris.OverlapsDangerous(new Vector2(0.55f, 0f), 0.4f), Is.False, "out of reach");
+            Assert.That(debris.OverlapsDangerous(new Vector2(0.45f, 0f), 0.4f, FarAway, _hole.CaptureRadius), Is.True, "attached");
+            Assert.That(debris.OverlapsDangerous(new Vector2(0.55f, 0f), 0.4f, FarAway, _hole.CaptureRadius), Is.False, "out of reach");
 
-            debris.Tick(Vector2.zero, _hole, Dt); // hole on top of the chip: detach
+            debris.Tick(new Vector2(0f, 1.0f), _hole, Dt); // inside capture radius, outside consume radius: detach
             Assert.That(debris.Fragments[0].State, Is.EqualTo(FragmentState.Free));
-            Assert.That(debris.OverlapsDangerous(debris.Fragments[0].Position, 0.4f), Is.True, "free");
+            Assert.That(debris.OverlapsDangerous(debris.Fragments[0].Position, 0.4f, new Vector2(0f, 1.0f), _hole.CaptureRadius),
+                Is.False, "free inside capture radius is safe");
+            Assert.That(debris.NearestDangerous(debris.Fragments[0].Position, 2.5f, new Vector2(0f, 1.0f), _hole.CaptureRadius, out _),
+                Is.False, "nearest threat ignores safe free fragment");
+            Assert.That(debris.OverlapsDangerous(debris.Fragments[0].Position, 0.4f, FarAway, _hole.CaptureRadius),
+                Is.True, "free straggler left outside capture radius is dangerous");
 
-            debris.Tick(Vector2.zero, _hole, Dt); // inside consume radius
+            debris.Tick(debris.Fragments[0].Position, _hole, Dt); // inside consume radius
 
             Assert.That(debris.Fragments[0].State, Is.EqualTo(FragmentState.Consumed));
-            Assert.That(debris.OverlapsDangerous(debris.Fragments[0].Position, 0.4f), Is.False, "consumed");
+            Assert.That(debris.OverlapsDangerous(debris.Fragments[0].Position, 0.4f, FarAway, _hole.CaptureRadius), Is.False, "consumed always safe");
         }
 
         [Test]
@@ -91,7 +96,7 @@ namespace Radial.Tests
                 // Sweep the hole back and forth across the grid: detach, fly, consume all at once.
                 var hole = new Vector2(4.4f + 4f * Mathf.Sin(i * 0.1f), 0.05f * i);
                 debris.Tick(hole, _hole, Dt);
-                debris.OverlapsDangerous(Vector2.zero, 0.4f);
+                debris.OverlapsDangerous(Vector2.zero, 0.4f, hole, _hole.CaptureRadius);
                 renderer.Render(debris);
             }
 

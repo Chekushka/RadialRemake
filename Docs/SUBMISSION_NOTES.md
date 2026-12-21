@@ -33,6 +33,7 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 | §8 Generator | Wrote BlockLibrary, DifficultyTemplate, LevelProgression, LevelGenerator, level rebuild on win, HUD level label, tests; generated 3 more blocks and configs via Unity CLI; checked levels 1–6 in Play Mode | Started the bonus item |
 | Spec audit | Ran an independent read-only audit agent (spec vs code/assets/docs); fixed loss → same level, removed dead `HoleController.Velocity`, refreshed stale AGENTS/TASKS facts | Asked for the audit and the fixes |
 | Volume pass | Re-sliced all 12 blocks at 1.2 u thickness via WallSlicer, removed old meshes, compared 4 lighting variants in Play Mode captures, applied the chosen one | Asked for more volume (spec §4); chose thicker obstacles + face lighting over stronger tumble / outline bevel |
+| Polish + physics block | Safe `Free` fragments inside `CaptureRadius` (+ tests), HUD `Overlay` dim on win/lose, `FinishLine` (dashed line + label + 5 coloured bobbing balloons), `FallingObstacle` custom 2D solver + `Block_Brackets` prefab/config in library & `Level_01`, verified in EditMode tests (53 green) and Play Mode captures | Asked for safe captured pieces, finish marker with balloons, dimmed end screen; approved custom 2D brackets-with-balls block & `CaptureRadius` safety boundary |
 
 ## Changes after comparing with the original
 - Removed the tangential swirl force: it made pieces orbit the hole forever; the original pulls them straight in.

@@ -37,6 +37,7 @@ namespace Radial.Core
 
         [Header("Level")]
         [SerializeField] private LevelProgression _progression;
+        [SerializeField] private FinishLine _finishLine;
         [Tooltip("1-based; static levels first, then generated (seed = level number). N skips ahead in dev builds.")]
         [SerializeField, Min(1)] private int _levelNumber = 1;
 
@@ -72,6 +73,7 @@ namespace Radial.Core
         private FragmentRenderer _fragmentRenderer;
         private FragmentedObstacle[] _obstacles;
         private ObstacleMotion[] _motions;
+        private FallingObstacle[] _falling;
         private SolidObstacle[] _solids;
         private float _finishY;
         private Vector2 _balloonStart;
@@ -171,8 +173,11 @@ namespace Radial.Core
 
             float startY = _progression.GetBlocks(levelNumber, _blocks);
             _finishY = LevelBuilder.Build(_blocks, startY, _levelRoot.transform);
+            if (_finishLine != null)
+                _finishLine.SetY(_finishY);
             _obstacles = _levelRoot.GetComponentsInChildren<FragmentedObstacle>();
             _motions = _levelRoot.GetComponentsInChildren<ObstacleMotion>();
+            _falling = _levelRoot.GetComponentsInChildren<FallingObstacle>();
             _solids = _levelRoot.GetComponentsInChildren<SolidObstacle>();
 
             int capacity = 0;
@@ -227,16 +232,19 @@ namespace Radial.Core
                 _balloon.Tick(dt);
             FollowBalloon();
             _hole.Tick(playing ? drag : Vector2.zero, realDt);
-            float cameraTopY = _camera.transform.position.y + HoleController.VisibleHalfExtents(_camera).y;
+            float halfHeight = HoleController.VisibleHalfExtents(_camera).y;
+            float cameraTopY = _camera.transform.position.y + halfHeight;
+            float cameraBottomY = _camera.transform.position.y - halfHeight;
             foreach (ObstacleMotion motion in _motions)
                 motion.Tick(cameraTopY, dt);
+            FallingObstacle.StepAll(_falling, _solids, _debris, cameraTopY, cameraBottomY, dt);
             using (DebrisMarker.Auto())
                 _debris.Tick(_hole.Center, _holeSettings, dt);
 
             if (playing)
             {
                 using ProfilerMarker.AutoScope _ = CollisionMarker.Auto();
-                if (_debris.OverlapsDangerous(_balloon.Position, _balloon.CollisionRadius) || HitsSolid())
+                if (_debris.OverlapsDangerous(_balloon.Position, _balloon.CollisionRadius, _hole.Center, _holeSettings.CaptureRadius) || HitsSolid())
                     _session.Lose();
                 else if (_balloon.Position.y >= _finishY)
                     _session.Win();
@@ -250,6 +258,8 @@ namespace Radial.Core
             float progress = Mathf.InverseLerp(_balloonStart.y, _finishY, _balloon.Position.y);
             _hud.SetProgress(progress);
             _sky.Tick(progress, Time.time);
+            if (_finishLine != null)
+                _finishLine.Tick(Time.time);
 #if UNITY_EDITOR
             // Live-tune radii in Play Mode; settings asset edits don't notify the view.
             _holeView.Apply(_holeSettings);
@@ -280,7 +290,7 @@ namespace Radial.Core
                 _effects.Sparks(consumed, _hole.Center, comboColor);
             }
 
-            bool hasThreat = _debris.NearestDangerous(_balloon.Position, _balloonView.AlertRadius, out Vector2 threat);
+            bool hasThreat = _debris.NearestDangerous(_balloon.Position, _balloonView.AlertRadius, _hole.Center, _holeSettings.CaptureRadius, out Vector2 threat);
             _balloonView.Tick(_balloon.Velocity.x, hasThreat, threat, _hole.Center - _balloon.Position, dt);
             float comboLevel = Mathf.InverseLerp(1f, _feedbackSettings.MaxMultiplier, _score.Multiplier);
             _holeView.Tick(consumed, _decorativeEffects, comboColor, comboLevel, realDt);
@@ -320,6 +330,8 @@ namespace Radial.Core
             _holeView.ClearTrail();
             foreach (ObstacleMotion motion in _motions)
                 motion.ResetMotion(); // before Register, so attached pieces start from the initial pose
+            foreach (FallingObstacle falling in _falling)
+                falling.ResetBody();
             _debris.Clear();
             _fragmentRenderer.Clear();
             _feel.Reset();
@@ -333,6 +345,8 @@ namespace Radial.Core
             {
                 int index = _obstacles[i].Register(_debris, _fragmentRenderer, _obstacleMaterials[i % _obstacleMaterials.Length]);
                 Debug.Assert(index == i, "Obstacle index mismatch.");
+                if (_obstacles[i].TryGetComponent(out FallingObstacle falling))
+                    falling.BindObstacle(index);
             }
         }
     }

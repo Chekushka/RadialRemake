@@ -73,7 +73,9 @@ Plain MonoBehaviours + plain C# classes, one composition root. Keep it flat and 
 | `FragmentRenderer` | C# class | Builds matrices per mesh batch, calls `RenderMeshInstanced`. |
 | `FragmentedObstacle` | MonoBehaviour | Authored obstacle: `Whole` child mesh + baked chip positions + one shared chip mesh. Shows whole mesh until `DebrisSystem.ObstacleBroken`. |
 | `ObstacleMotion` (`Rotator`, `Mover`) | MonoBehaviour | Deterministic motion (pose = f(time since activation)); activates 2 u before entering view; ticked by `GameBootstrap`. |
-| `SolidObstacle` | MonoBehaviour | Non-destructible dark box (scaled cube); balloon circle-vs-box → lose. Hole and debris ignore it. |
+| `FallingObstacle` | MonoBehaviour | Lightweight 2D circular body (gravity, bounce, rolling spin, no PhysX) for falling/rolling destructible balls; collides with solids, other balls, and intact fragments of other obstacles. Ticked by `GameBootstrap` before `DebrisSystem`. |
+| `FinishLine` | MonoBehaviour | Dashed line, "FINISH" label, and 5 gently bobbing differently coloured hot-air balloons positioned at `_finishY`. |
+| `SolidObstacle` | MonoBehaviour | Non-destructible dark box (scaled cube); balloon circle-vs-box → lose, also provides circle-vs-box contact for `FallingObstacle`. Hole and debris ignore it. |
 | `BalloonController` | MonoBehaviour | Constant rise + deterministic wind drift (±0.35 u, collision moves with it), collision radius, pop. `GameBootstrap` checks `DebrisSystem.OverlapsDangerous` → `GameSession.Lose()`. (Not `Balloon`: clashes with namespace `Radial.Balloon`.) |
 | `GameHud` | MonoBehaviour | Progress bar, count-up score, combo label, end message; subscribes to `GameSession` events. |
 | `GameFeel` | C# class | Only owner of camera shake (trauma) and hit-stop (`Time.timeScale`); ticks on real time. |
@@ -185,10 +187,10 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
 ## What's Running Right Now
 
 §0–§8 done (hands-on feel pass + on-device profiling pending): `GameBootstrap` loads level N from
-`LevelProgression` (static `Level_01`, then generated from a 12-block library × 2 templates), then runs balloon →
-camera → hole → obstacle motion → debris → collision (fragments + solids) → feedback → render → sky/HUD.
+`LevelProgression` (static `Level_01`, then generated from a 13-block library × 2 templates), then runs balloon →
+camera → hole → obstacle motion → falling obstacles → debris → collision (fragments outside capture radius + solids) → feedback → render → sky/finish/HUD.
 Feel pass #3 added score/combo/popups, shake + hit-stop, particles, living balloon with eyes, 3D parallax
-sky, Fredoka font; then realistic balloon (wind drift + pendulum + burner), synthesized SFX, per-obstacle colours, hole trail, combo aura, wind streaks. Shape blocks (hearts, circles, star, ring + X, sun, hive) in a 12-block library; Level_01 = walls → hearts → spinning star. Win → tap → next level (score carries); loss → game over (level score + level best) → tap → same level again. Hot path 0 B/frame. Dev keys: R retry,
+sky, Fredoka font; then realistic balloon (wind drift + pendulum + burner), synthesized SFX, per-obstacle colours, hole trail, combo aura, wind streaks; then safe captured fragments (inside `CaptureRadius`), dashed `FinishLine` with coloured balloons, dimmed Win/Lose HUD overlay, and `Block_Brackets` (falling/rolling destructible balls). Level_01 = walls → brackets → spinning star. Win → tap → next level (score carries); loss → game over (level score + level best) → tap → same level again. Hot path 0 B/frame. Dev keys: R retry,
 N next level, V decor toggle (also turns off shake, hit-stop and particles). Next: §9 delivery (video, archive, notes). See `TASKS.md`.
 
 ## Gotchas

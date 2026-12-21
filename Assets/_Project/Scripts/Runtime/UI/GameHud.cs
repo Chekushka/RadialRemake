@@ -2,6 +2,7 @@ using Radial.Core;
 using Radial.Feel;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Radial.UI
 {
@@ -10,6 +11,9 @@ namespace Radial.UI
         private const float PunchDuration = 0.25f;
 
         [SerializeField] private RectTransform _progressFill;
+        [SerializeField] private Image _overlay;
+        [SerializeField, Range(0f, 1f)] private float _overlayAlpha = 0.55f;
+        [SerializeField, Min(0.01f)] private float _overlayFadeDuration = 0.25f;
         [SerializeField] private TMP_Text _message;
         [SerializeField] private TMP_Text _levelLabel;
         [SerializeField] private TMP_Text _score;
@@ -43,6 +47,8 @@ namespace Radial.UI
             {
                 // Score carries across levels: keep the shown value, only force a redraw.
                 _message.gameObject.SetActive(false);
+                if (_overlay != null)
+                    _overlay.gameObject.SetActive(false);
                 _shownValue = -1;
                 _shownMultiplier = 0;
             };
@@ -86,6 +92,11 @@ namespace Radial.UI
             {
                 _messageAge += realDeltaTime;
                 _message.transform.localScale = Vector3.one * Ease.OutBack(_messageAge / 0.35f);
+                if (_overlay != null)
+                {
+                    float t = Mathf.Clamp01(_messageAge / _overlayFadeDuration);
+                    SetOverlayAlpha(_overlayAlpha * (1f - (1f - t) * (1f - t)));
+                }
             }
         }
 
@@ -95,6 +106,18 @@ namespace Radial.UI
             _messageAge = 0f;
             _message.transform.localScale = Vector3.zero;
             _message.gameObject.SetActive(true);
+            if (_overlay != null)
+            {
+                SetOverlayAlpha(0f);
+                _overlay.gameObject.SetActive(true);
+            }
+        }
+
+        private void SetOverlayAlpha(float alpha)
+        {
+            Color color = _overlay.color;
+            color.a = alpha;
+            _overlay.color = color;
         }
     }
 }

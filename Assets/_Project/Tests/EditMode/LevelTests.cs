@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using Radial.Debris;
+using Radial.Hole;
 using Radial.Levels;
 using Radial.Obstacles;
 using UnityEngine;
@@ -37,6 +39,78 @@ namespace Radial.Tests
             Assert.That(SolidObstacle.CircleOverlapsBox(new Vector2(0f, 1.5f), 0.4f, Vector2.zero, 90f, half), Is.True);
             Assert.That(SolidObstacle.CircleOverlapsBox(new Vector2(2.3f, 0f), 0.4f, Vector2.zero, 0f, half), Is.True, "edge");
         }
+
+        [Test]
+        public void FallingObstacle_RollsDownAngledRamp_AndDropsWhenSupportIsEaten()
+        {
+            var rampObj = new GameObject("Ramp");
+            rampObj.transform.position = new Vector3(0f, 0f, 0f);
+            rampObj.transform.rotation = Quaternion.Euler(0f, 0f, -20f);
+            rampObj.transform.localScale = new Vector3(6f, 0.4f, 1.2f);
+            var ramp = rampObj.AddComponent<SolidObstacle>();
+
+            var ballObj = new GameObject("Ball");
+            ballObj.transform.position = new Vector3(-1f, 1.4f, 0f);
+            var ball = ballObj.AddComponent<FallingObstacle>();
+            InvokeAwake(ball);
+
+            var bodies = new[] { ball };
+            var solids = new[] { ramp };
+
+            // Off-screen: stays idle.
+            FallingObstacle.StepAll(bodies, solids, null, cameraTopY: -5f, cameraBottomY: -20f, deltaTime: 1f / 60f);
+            Assert.That(ball.IsActive, Is.False);
+            Assert.That(ballObj.transform.position.x, Is.EqualTo(-1f).Within(1e-4f));
+
+            // Active: lands on the downward-sloping ramp and rolls to the right.
+            for (int i = 0; i < 60; i++)
+                FallingObstacle.StepAll(bodies, solids, null, cameraTopY: 10f, cameraBottomY: -20f, deltaTime: 1f / 60f);
+
+            Assert.That(ball.IsActive, Is.True);
+            Assert.That(ballObj.transform.position.x, Is.GreaterThan(-0.3f), "ball should roll down the sloped ramp");
+            Assert.That(ball.AngularVelocity, Is.LessThan(-10f), "ball should spin clockwise rolling right");
+
+            // Reset restores exact start pose and state.
+            ball.ResetBody();
+            Assert.That(ball.IsActive, Is.False);
+            Assert.That(ballObj.transform.position.x, Is.EqualTo(-1f).Within(1e-4f));
+            Assert.That(ballObj.transform.position.y, Is.EqualTo(1.4f).Within(1e-4f));
+
+            // Resting on a destructible shelf: stays up while intact, falls when shelf pieces are eaten.
+            var settings = ScriptableObject.CreateInstance<DebrisSettings>();
+            var hole = ScriptableObject.CreateInstance<HoleSettings>();
+            var shelfObj = new GameObject("Shelf");
+            shelfObj.transform.position = Vector3.zero;
+            var debris = new DebrisSystem(settings, 16);
+            int shelfIdx = debris.AddObstacle(shelfObj.transform);
+            for (int x = -3; x <= 3; x++)
+                debris.AddFragment(shelfIdx, new Vector2(x * 0.22f, 0f), 0f, 0.11f, 0);
+
+            ballObj.transform.position = new Vector3(0f, 1.0f, 0f);
+            InvokeAwake(ball);
+            for (int i = 0; i < 45; i++)
+                FallingObstacle.StepAll(bodies, null, debris, cameraTopY: 10f, cameraBottomY: -20f, deltaTime: 1f / 60f);
+
+            float restedY = ballObj.transform.position.y;
+            Assert.That(restedY, Is.GreaterThan(0.85f), "ball should rest on intact shelf fragments");
+
+            // Hole eats the shelf underneath.
+            debris.Tick(Vector2.zero, hole, 1f / 60f);
+            for (int i = 0; i < 30; i++)
+                FallingObstacle.StepAll(bodies, null, debris, cameraTopY: 10f, cameraBottomY: -20f, deltaTime: 1f / 60f);
+
+            Assert.That(ballObj.transform.position.y, Is.LessThan(restedY - 0.5f), "ball should fall once shelf support is eaten");
+
+            Object.DestroyImmediate(rampObj);
+            Object.DestroyImmediate(ballObj);
+            Object.DestroyImmediate(shelfObj);
+            Object.DestroyImmediate(settings);
+            Object.DestroyImmediate(hole);
+        }
+
+        private static void InvokeAwake(object target) =>
+            target.GetType().GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .Invoke(target, null);
 
         [Test]
         public void Rotator_WaitsUntilNearScreen_AndResetRestoresPose()

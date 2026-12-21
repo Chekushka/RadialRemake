@@ -53,9 +53,9 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 | Item | Status | Notes |
 |---|---|---|
 | Balloon rises at constant speed; camera follows on Y | ✅ | `BalloonController` (rise 2.5 u/s, `Prefabs/Balloon.prefab`: Poly by Google hot-air balloon model, CC-BY, see `Docs/ASSETS.md`). Camera Y = balloon + offset so balloon sits 20% from bottom (`_balloonScreenHeight`) |
-| Collision: balloon circle vs Attached + Free fragments | ✅ | `DebrisSystem.OverlapsDangerous`, brute force; balloon radius 0.4 (visual ≈0.5, forgiving) vs chip half-size. Test covers Attached/Free hit, Consumed safe |
+| Collision: balloon circle vs Attached + Free fragments outside CaptureRadius | ✅ | `DebrisSystem.OverlapsDangerous` & `NearestDangerous`: Attached + Free stragglers outside `CaptureRadius` (1.8 u) are dangerous; Free chips inside `CaptureRadius` and Consumed chips are safe (spec §7). Tests cover all states |
 | `GameSession`: Lost → instant retry (reset, no scene reload); finish → Won | ✅ | Fresh tap after end restarts (finger held from the crash doesn't). Finish = `_finishY` (20) on `GameBootstrap` until §5 `LevelBuilder`. Verified in Play Mode: hole aside → Lost at wall, hole idle → Won. 2 tests |
-| Minimal HUD: progress bar, retry feedback | ✅ | `HUD` canvas: top progress bar (anchor-driven fill), TMP message "Tap to retry" / "Finish!". Balloon hides on loss (pop effect → §6). TMP Essentials imported |
+| Minimal HUD: progress bar, retry feedback | ✅ | `HUD` canvas: top progress bar (anchor-driven fill), TMP message + smooth dimmed `Overlay` backdrop on win/loss. Balloon hides on loss |
 
 ## 5. Level content (≈ 1 h) ✅
 | Item | Status | Notes |
@@ -68,6 +68,7 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 | Level length tuned to 20–30 s | ✅ | Finish y 56, balloon from −5.33 at 2.5 u/s ≈ 24.5 s. 1400 fragments. Play Mode 2026-12-21: bot run wins in 24.7 s; idle run loses in Block_Hearts (y≈33) |
 | Shaped obstacles + new blocks (user asked) | ✅ | `ObstacleShape` mask on the slicer grid: circle, ring, diamond, triangle, star, sun, heart, X, hexagon, honeycomb; seamless whole mesh = union of kept cells. 6 new blocks: Easy `Block_Hearts`, `Block_Circles`; Medium `Block_StarSpin` (rotating star + sliding hexes), `Block_RingCross` (sliding ring + counter-rotating X's); Hard `Block_Sun` (rotating sun), `Block_Hive` (honeycomb wall + spinning hexes + sliding hive). Library 12 blocks. **Level_01 now Walls → Hearts → StarSpin** (sliced wall + rotation still covered) |
 | Run score across levels (user asked) | ✅ | Score carries across levels; loss shows "Game over / New best" with level score, level best and levels cleared, tap → same level again (spec §8), that level's points dropped. Best is per level (PlayerPrefs, win or loss). Win screen: level score + run total + level best. Pieces eaten after the attempt ends don't count |
+| Falling/rolling physics block + finish visuals (user asked) | ✅ | `FallingObstacle` (custom 2D circle physics, zero PhysX/alloc, deterministic retry, collides with `SolidObstacle`s, other balls, and intact fragments of other obstacles so eating a support shelf drops/rolls the balls). `Block_Brackets` (18 u, Medium) added to `BlockLibrary` (13 blocks) and `Level_01` (`Block_Walls` → `Block_Brackets` → `Block_StarSpin`, finish y 58 ≈ 25.3 s). `FinishLine` adds dashed line, "FINISH" label, and 5 coloured bobbing hot-air balloons |
 
 ## 6. Feel & polish (≈ 1 h, spend leftover time here) 🔶 (hands-on pass by user left)
 | Item | Status | Notes |

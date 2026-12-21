@@ -48,6 +48,7 @@ namespace Radial.Debris
                 throw new InvalidOperationException($"Debris capacity {_fragments.Length} exceeded.");
 
             Obstacle obstacle = _obstacles[obstacleIndex];
+            obstacle.AttachedCount++;
             _fragments[_count++] = new Fragment
             {
                 Position = obstacle.ToWorld(localPosition),
@@ -63,6 +64,9 @@ namespace Radial.Debris
                 State = FragmentState.Attached,
             };
         }
+
+        public bool HasAttachedFragments(int obstacleIndex) =>
+            obstacleIndex >= 0 && obstacleIndex < _obstacles.Count && _obstacles[obstacleIndex].AttachedCount > 0;
 
         public void Clear()
         {
@@ -94,6 +98,7 @@ namespace Radial.Debris
                         f.Rotation = obstacle.Rotation + f.LocalRotation;
                         if ((holeCenter - f.Position).sqrMagnitude < captureSq)
                         {
+                            obstacle.AttachedCount--;
                             Detach(ref f, obstacle.PointVelocity(f.LocalPosition, deltaTime));
                             if (!obstacle.IsBroken)
                             {
@@ -135,14 +140,25 @@ namespace Radial.Debris
                 _obstacles[i].EndFrame();
         }
 
-        // Attached and Free pieces are dangerous; Consumed ones are safe even while still visible (spec).
-        // shortcut: brute force over all fragments (~650 now), add a uniform grid if profiling says so
-        public bool OverlapsDangerous(Vector2 center, float radius)
+        // Attached pieces are dangerous; Free pieces inside the hole's capture radius (already being pulled in)
+        // and Consumed pieces are safe for the balloon (spec §7). Stragglers left outside the capture radius stay dangerous.
+        public static bool IsDangerousAt(in Fragment fragment, Vector2 holeCenter, float safeRadiusSq)
         {
+            if (fragment.State == FragmentState.Attached)
+                return true;
+            if (fragment.State != FragmentState.Free)
+                return false;
+            return (fragment.Position - holeCenter).sqrMagnitude >= safeRadiusSq;
+        }
+
+        // shortcut: brute force over all fragments (~1400), add a uniform grid if profiling says so
+        public bool OverlapsDangerous(Vector2 center, float radius, Vector2 holeCenter, float safeRadius)
+        {
+            float safeSq = safeRadius * safeRadius;
             for (int i = 0; i < _count; i++)
             {
                 ref readonly Fragment f = ref _fragments[i];
-                if (!f.IsDangerous)
+                if (!IsDangerousAt(in f, holeCenter, safeSq))
                     continue;
                 float reach = radius + f.Radius;
                 if ((f.Position - center).sqrMagnitude < reach * reach)
@@ -153,15 +169,16 @@ namespace Radial.Debris
         }
 
         // Offset from center to the closest dangerous piece within maxDistance; false if none.
-        public bool NearestDangerous(Vector2 center, float maxDistance, out Vector2 offset)
+        public bool NearestDangerous(Vector2 center, float maxDistance, Vector2 holeCenter, float safeRadius, out Vector2 offset)
         {
             offset = Vector2.zero;
             float bestSq = maxDistance * maxDistance;
+            float safeSq = safeRadius * safeRadius;
             bool found = false;
             for (int i = 0; i < _count; i++)
             {
                 ref readonly Fragment f = ref _fragments[i];
-                if (!f.IsDangerous)
+                if (!IsDangerousAt(in f, holeCenter, safeSq))
                     continue;
                 Vector2 d = f.Position - center;
                 float sq = d.sqrMagnitude;
@@ -174,6 +191,34 @@ namespace Radial.Debris
             }
 
             return found;
+        }
+
+        // Deepest circle contact against any Attached fragment belonging to another obstacle (used by FallingObstacle).
+        public bool FindDeepestAttachedContact(Vector2 center, float radius, int ignoreObstacleIndex, out Vector2 normal, out float penetration)
+        {
+            normal = Vector2.zero;
+            penetration = 0f;
+            bool hit = false;
+            for (int i = 0; i < _count; i++)
+            {
+                ref readonly Fragment f = ref _fragments[i];
+                if (f.State != FragmentState.Attached || f.ObstacleIndex == ignoreObstacleIndex)
+                    continue;
+                Vector2 delta = center - f.Position;
+                float reach = radius + f.Radius;
+                float distSq = delta.sqrMagnitude;
+                if (distSq >= reach * reach)
+                    continue;
+                float dist = Mathf.Sqrt(distSq);
+                float pen = reach - dist;
+                if (pen <= penetration)
+                    continue;
+                penetration = pen;
+                normal = dist > 1e-5f ? delta / dist : Vector2.up;
+                hit = true;
+            }
+
+            return hit;
         }
 
         // 1 at rest; a quick sine bump right after detach.
@@ -248,6 +293,7 @@ namespace Radial.Debris
             public Vector2 Position { get; private set; }
             public float Rotation { get; private set; }
             public bool IsBroken { get; set; }
+            public int AttachedCount { get; set; }
 
             private float _cos = 1f;
             private float _sin;
