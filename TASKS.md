@@ -100,7 +100,7 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 ## 9. Delivery
 | Item | Status | Notes |
 |---|---|---|
-| Playthrough video incl. spec §9 routine | ❌ | |
+| Playthrough video incl. spec §9 routine | ✅ | `Builds/RadialRemake_Playthrough.mp4` (720×1520, 60 fps, 45.0 s, 14.6 MB): §9 wall routine (decor off) → loss + dimmed Game Over + instant retry → full Level 1 (Walls → Brackets → StarSpin → FinishLine + dimmed Win) → Level 2 (generator) |
 | Archive project without `Library/` (also skip `Temp/`, `Logs/`, `obj/`, `UserSettings/`) | ❌ | |
 | `Docs/SUBMISSION_NOTES.md`: changes vs original, AI delegation, time | 🔶 | File created, filled during dev |
 
