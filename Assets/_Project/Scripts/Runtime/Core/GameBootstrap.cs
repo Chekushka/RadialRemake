@@ -1,10 +1,10 @@
+using Radial.Balloon;
 using Radial.Debris;
 using Radial.Hole;
 using Radial.Obstacles;
+using Radial.UI;
 using UnityEngine;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
 using UnityEngine.InputSystem;
-#endif
 
 namespace Radial.Core
 {
@@ -19,14 +19,26 @@ namespace Radial.Core
         [SerializeField] private HoleView _holeView;
         [SerializeField] private Vector2 _holeStartOffset = new(0f, -2f);
 
+        [Header("Balloon")]
+        [SerializeField] private BalloonController _balloon;
+        [SerializeField, Range(0.05f, 0.5f)] private float _balloonScreenHeight = 0.2f;
+        // shortcut: finish is a fixed height until LevelBuilder (§5) provides the level length
+        [SerializeField] private float _finishY = 20f;
+
         [Header("Debris")]
         [SerializeField] private DebrisSettings _debrisSettings;
         [SerializeField] private Material _fragmentMaterial;
         [SerializeField] private FragmentedObstacle[] _obstacles;
 
+        [Header("UI")]
+        [SerializeField] private GameHud _hud;
+
+        private readonly GameSession _session = new();
         private HoleInput _holeInput;
         private DebrisSystem _debris;
         private FragmentRenderer _fragmentRenderer;
+        private Vector2 _balloonStart;
+        private float _cameraAboveBalloon;
 
         private void Awake()
         {
@@ -42,27 +54,63 @@ namespace Radial.Core
             _debris.ObstacleBroken += index => _obstacles[index].SetBroken(true);
             _fragmentRenderer = new FragmentRenderer(_fragmentMaterial, capacity);
 
-            ResetLevel();
+            _balloonStart = _balloon.Position;
+            float halfHeight = HoleController.VisibleHalfExtents(_camera).y;
+            _cameraAboveBalloon = halfHeight * (1f - 2f * _balloonScreenHeight);
+
+            _hud.Bind(_session);
+            _session.Lost += _balloon.Pop;
+            _session.Restarted += ResetLevel;
+            _session.Restart();
         }
 
         private void Update()
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
-                ResetLevel();
+                _session.Restart();
 #endif
+            // A fresh press after the attempt ended restarts; a finger still held from the crash doesn't.
+            if (_session.State != GameState.Playing && Pointer.current != null && Pointer.current.press.wasPressedThisFrame)
+                _session.Restart();
+
             float dt = Time.deltaTime;
-            _hole.Tick(_holeInput.ReadScreenDelta(), dt);
+            bool playing = _session.State == GameState.Playing;
+            Vector2 drag = _holeInput.ReadScreenDelta();
+
+            if (playing)
+                _balloon.Tick(dt);
+            FollowBalloon();
+            _hole.Tick(playing ? drag : Vector2.zero, dt);
             _debris.Tick(_hole.Center, _holeSettings, dt);
+
+            if (playing)
+            {
+                if (_debris.OverlapsDangerous(_balloon.Position, _balloon.CollisionRadius))
+                    _session.Lose();
+                else if (_balloon.Position.y >= _finishY)
+                    _session.Win();
+            }
+
             _fragmentRenderer.Render(_debris);
+            _hud.SetProgress(Mathf.InverseLerp(_balloonStart.y, _finishY, _balloon.Position.y));
 #if UNITY_EDITOR
             // Live-tune radii in Play Mode; settings asset edits don't notify the view.
             _holeView.Apply(_holeSettings);
 #endif
         }
 
+        private void FollowBalloon()
+        {
+            Vector3 position = _camera.transform.position;
+            position.y = _balloon.Position.y + _cameraAboveBalloon;
+            _camera.transform.position = position;
+        }
+
         private void ResetLevel()
         {
+            _balloon.ResetTo(_balloonStart);
+            FollowBalloon(); // hole lives in camera space, so the camera must be placed first
             _hole.ResetTo(_holeStartOffset);
             _debris.Clear();
             _fragmentRenderer.Clear();

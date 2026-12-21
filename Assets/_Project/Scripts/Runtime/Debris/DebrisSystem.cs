@@ -128,6 +128,23 @@ namespace Radial.Debris
                 _obstacles[i].EndFrame();
         }
 
+        // Attached and Free pieces are dangerous; Consumed ones are safe even while still visible (spec).
+        // shortcut: brute force over all fragments (~650 now), add a uniform grid if profiling says so
+        public bool OverlapsDangerous(Vector2 center, float radius)
+        {
+            for (int i = 0; i < _count; i++)
+            {
+                ref readonly Fragment f = ref _fragments[i];
+                if (!f.IsDangerous)
+                    continue;
+                float reach = radius + f.Radius;
+                if ((f.Position - center).sqrMagnitude < reach * reach)
+                    return true;
+            }
+
+            return false;
+        }
+
         public static void Integrate(ref Fragment f, Vector2 holeCenter, DebrisSettings s, float captureRadius, float dt)
         {
             Vector2 toHole = holeCenter - f.Position;

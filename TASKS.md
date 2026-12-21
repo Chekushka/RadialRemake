@@ -49,13 +49,13 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 | Inner cut visible: side faces shaded (lighting / darker side color) | ✅ | Template directional light: bottom/left cut faces read as a darker band. Free chips also tumble out of plane (`TumbleRatio`, 0 = flat 2D spin) so thickness shows in flight |
 | Camera: front view, perspective with narrow FOV so side faces read | ✅ | Moved to z = -20, FOV 47.9° (same 17.78-unit visible height, stronger perspective on cut faces) |
 
-## 4. Balloon & game loop (≈ 1 h)
+## 4. Balloon & game loop (≈ 1 h) ✅
 | Item | Status | Notes |
 |---|---|---|
-| Balloon rises at constant speed; camera follows on Y | ❌ | Balloon fixed ~20% from screen bottom |
-| Collision: balloon circle vs Attached + Free fragments | ❌ | Not vs Consumed |
-| `GameSession`: Lost → instant retry (reset, no scene reload); finish → Won | ❌ | |
-| Minimal HUD: progress bar, retry feedback | ❌ | uGUI + TMP |
+| Balloon rises at constant speed; camera follows on Y | ✅ | `BalloonController` (rise 2.5 u/s, `Prefabs/Balloon.prefab`: sphere + basket placeholder). Camera Y = balloon + offset so balloon sits 20% from bottom (`_balloonScreenHeight`) |
+| Collision: balloon circle vs Attached + Free fragments | ✅ | `DebrisSystem.OverlapsDangerous`, brute force; balloon radius 0.4 (visual ≈0.5, forgiving) vs chip half-size. Test covers Attached/Free hit, Consumed safe |
+| `GameSession`: Lost → instant retry (reset, no scene reload); finish → Won | ✅ | Fresh tap after end restarts (finger held from the crash doesn't). Finish = `_finishY` (20) on `GameBootstrap` until §5 `LevelBuilder`. Verified in Play Mode: hole aside → Lost at wall, hole idle → Won. 2 tests |
+| Minimal HUD: progress bar, retry feedback | ✅ | `HUD` canvas: top progress bar (anchor-driven fill), TMP message "Tap to retry" / "Finish!". Balloon hides on loss (pop effect → §6). TMP Essentials imported |
 
 ## 5. Level content (≈ 1 h)
 | Item | Status | Notes |
@@ -103,6 +103,7 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
       fragments (having a free neighbour). Start with radius; revisit if bites look wrong.
 - [x] Chips orbiting the hole forever — root cause: constant tangential swirl force balanced by damping → stable orbit at r = swirl²·A/(m·damping²) (≈1.06 for light chips, > consume 0.55). Swirl removed; pull is purely central. Regression test added.
 - [x] Parked stragglers kept tumbling forever — added `SpinDamping` (1/s, default 1): spin halves every ~0.7 s, so flight tumble stays visible and parked pieces come to rest. Test added.
+- [ ] Idle hole (camera space) carves a straight column, so a balloon-wide gap through centred walls needs no input. §5 blocks must defeat this (moving/rotating obstacles, offset walls, non-destructible guides).
 - [ ] Non-destructible obstacles (dark walls/funnels in the demo) — include in block C or skip?
 - [x] Fragment simulation: custom struct-array sim + instanced rendering, no PhysX (user, setup).
 - [x] Context files: `AGENTS.md` main, `CLAUDE.md` imports it (user, setup).

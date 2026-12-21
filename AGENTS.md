@@ -72,7 +72,8 @@ Plain MonoBehaviours + plain C# classes, one composition root. Keep it flat and 
 | `FragmentRenderer` | C# class | Builds matrices per mesh batch, calls `RenderMeshInstanced`. |
 | `FragmentedObstacle` | MonoBehaviour | Authored obstacle: `Whole` child mesh + baked chip positions + one shared chip mesh. Shows whole mesh until `DebrisSystem.ObstacleBroken`. |
 | `ObstacleMotion` (`Rotator`, `Mover`) | MonoBehaviour | Simple deterministic motion; activates when block enters view. |
-| `Balloon` | MonoBehaviour | Constant rise; circle-vs-fragment collision → `GameSession.Lose()`. |
+| `BalloonController` | MonoBehaviour | Constant rise, collision radius, pop. `GameBootstrap` checks `DebrisSystem.OverlapsDangerous` → `GameSession.Lose()`. (Not `Balloon`: clashes with namespace `Radial.Balloon`.) |
+| `GameHud` | MonoBehaviour | Progress bar + end message; subscribes to `GameSession` events. |
 | `LevelBuilder` | C# class | Instantiates block prefabs from a `LevelDefinition` stacked along Y. |
 | `LevelGenerator` (bonus) | C# class | Seeded: template → difficulty slots → random block per category. |
 | `WallSlicer` | Editor tool | **Slice** button on `FragmentedObstacle`: X×Y grid of equal unbeveled boxes keeping full thickness; meshes saved to `Art/Meshes`, dedup by size. |
@@ -166,7 +167,9 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
 
 ## What's Running Right Now
 
-§0–§3 done (§2 hands-on feel pass pending): `GameBootstrap` runs input → hole → `DebrisSystem` → `FragmentRenderer`. Two editor-sliced `FragmentedObstacle` walls in `Game.unity`. No balloon / game loop yet. See `TASKS.md`.
+§0–§4 done (§2 hands-on feel pass pending): `GameBootstrap` runs balloon → camera follow → hole →
+`DebrisSystem` → balloon collision → render → HUD. Lose = tap to retry (in-place reset). Two sliced
+walls in `Game.unity`, finish height is a field on `GameBootstrap` until §5. See `TASKS.md`.
 
 ## Gotchas
 

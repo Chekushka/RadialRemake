@@ -53,6 +53,26 @@ namespace Radial.Tests
         }
 
         [Test]
+        public void OverlapsDangerous_HitsAttachedAndFree_IgnoresConsumed()
+        {
+            DebrisSystem debris = CreateSystem(1);
+            int obstacle = debris.AddObstacle(_obstacle.transform);
+            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f, 0);
+
+            Assert.That(debris.OverlapsDangerous(new Vector2(0.45f, 0f), 0.4f), Is.True, "attached");
+            Assert.That(debris.OverlapsDangerous(new Vector2(0.55f, 0f), 0.4f), Is.False, "out of reach");
+
+            debris.Tick(Vector2.zero, _hole, Dt); // hole on top of the chip: detach
+            Assert.That(debris.Fragments[0].State, Is.EqualTo(FragmentState.Free));
+            Assert.That(debris.OverlapsDangerous(debris.Fragments[0].Position, 0.4f), Is.True, "free");
+
+            debris.Tick(Vector2.zero, _hole, Dt); // inside consume radius
+
+            Assert.That(debris.Fragments[0].State, Is.EqualTo(FragmentState.Consumed));
+            Assert.That(debris.OverlapsDangerous(debris.Fragments[0].Position, 0.4f), Is.False, "consumed");
+        }
+
+        [Test]
         public void ObstacleBroken_FiresOnceOnFirstDetach()
         {
             DebrisSystem debris = CreateSystem(2);
