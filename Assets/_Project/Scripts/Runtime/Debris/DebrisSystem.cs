@@ -1,0 +1,221 @@
+using System;
+using System.Collections.Generic;
+using Radial.Hole;
+using UnityEngine;
+
+namespace Radial.Debris
+{
+    // Owns every fragment of the level as plain data: detach -> simulate -> consume.
+    // Obstacles are assumed to move in XY and rotate around Z only (no scale).
+    public sealed class DebrisSystem
+    {
+        // Bigger steps (hitches) would let fast debris tunnel through the consume radius.
+        private const float MaxStep = 1f / 30f;
+
+        private readonly DebrisSettings _settings;
+        private readonly Fragment[] _fragments;
+        private readonly List<Obstacle> _obstacles = new();
+        private readonly System.Random _random;
+        private int _count;
+
+        public DebrisSystem(DebrisSettings settings, int capacity, int seed = 1)
+        {
+            _settings = settings;
+            _fragments = new Fragment[capacity];
+            _random = new System.Random(seed);
+        }
+
+        public ReadOnlySpan<Fragment> Fragments => _fragments.AsSpan(0, _count);
+        public int ConsumedThisFrame { get; private set; }
+
+        public int AddObstacle(Transform transform)
+        {
+            _obstacles.Add(new Obstacle(transform));
+            return _obstacles.Count - 1;
+        }
+
+        public void AddFragment(int obstacleIndex, Vector2 localPosition, float localRotation, float radius, byte meshId)
+        {
+            if (_count == _fragments.Length)
+                throw new InvalidOperationException($"Debris capacity {_fragments.Length} exceeded.");
+
+            Obstacle obstacle = _obstacles[obstacleIndex];
+            _fragments[_count++] = new Fragment
+            {
+                Position = obstacle.ToWorld(localPosition),
+                Rotation = obstacle.Rotation + localRotation,
+                Scale = 1f,
+                // shortcut: mass ignores fragment size (all chips are the same size), add area term if sizes vary
+                Mass = 1f + RandomRange(-_settings.MassJitter, _settings.MassJitter),
+                Radius = radius,
+                LocalPosition = localPosition,
+                LocalRotation = localRotation,
+                ObstacleIndex = (short)obstacleIndex,
+                MeshId = meshId,
+                State = FragmentState.Attached,
+            };
+        }
+
+        public void Clear()
+        {
+            _count = 0;
+            _obstacles.Clear();
+        }
+
+        public void Tick(Vector2 holeCenter, HoleSettings hole, float deltaTime)
+        {
+            ConsumedThisFrame = 0;
+            float dt = Mathf.Min(deltaTime, MaxStep);
+            if (dt <= 0f)
+                return;
+
+            for (int i = 0; i < _obstacles.Count; i++)
+                _obstacles[i].Sample();
+
+            float captureSq = hole.CaptureRadius * hole.CaptureRadius;
+            float consumeSq = hole.ConsumeRadius * hole.ConsumeRadius;
+
+            for (int i = 0; i < _count; i++)
+            {
+                ref Fragment f = ref _fragments[i];
+                switch (f.State)
+                {
+                    case FragmentState.Attached:
+                        Obstacle obstacle = _obstacles[f.ObstacleIndex];
+                        f.Position = obstacle.ToWorld(f.LocalPosition);
+                        f.Rotation = obstacle.Rotation + f.LocalRotation;
+                        if ((holeCenter - f.Position).sqrMagnitude < captureSq)
+                            Detach(ref f, obstacle.PointVelocity(f.LocalPosition, deltaTime));
+                        break;
+
+                    case FragmentState.Free:
+                        Integrate(ref f, holeCenter, _settings, hole.CaptureRadius, dt);
+                        if ((holeCenter - f.Position).sqrMagnitude < consumeSq)
+                            Consume(ref f, holeCenter);
+                        break;
+
+                    case FragmentState.Consumed:
+                        f.ConsumeProgress += dt / _settings.ConsumeDuration;
+                        if (f.ConsumeProgress >= 1f)
+                        {
+                            f.State = FragmentState.Dead;
+                            break;
+                        }
+
+                        float remaining = 1f - f.ConsumeProgress;
+                        f.Position = holeCenter + f.LocalPosition * remaining;
+                        f.Scale = remaining;
+                        f.Rotation += f.AngularVelocity * dt;
+                        break;
+                }
+            }
+
+            for (int i = 0; i < _obstacles.Count; i++)
+                _obstacles[i].EndFrame();
+        }
+
+        public static void Integrate(ref Fragment f, Vector2 holeCenter, DebrisSettings s, float captureRadius, float dt)
+        {
+            Vector2 toHole = holeCenter - f.Position;
+            float distance = toHole.magnitude;
+            if (distance > 1e-4f)
+            {
+                float pull = s.Attraction * Falloff(distance, captureRadius, s.InfluenceRadius) / f.Mass;
+                Vector2 direction = toHole / distance;
+                Vector2 tangent = new(-direction.y, direction.x);
+                f.Velocity += (direction + tangent * s.Swirl) * (pull * dt);
+            }
+
+            f.Velocity *= Mathf.Exp(-s.Damping * dt);
+            float speedSq = f.Velocity.sqrMagnitude;
+            if (speedSq > s.MaxSpeed * s.MaxSpeed)
+                f.Velocity *= s.MaxSpeed / Mathf.Sqrt(speedSq);
+
+            f.Position += f.Velocity * dt;
+            f.Rotation += f.AngularVelocity * dt;
+        }
+
+        public static float Falloff(float distance, float captureRadius, float influenceRadius)
+        {
+            if (distance <= captureRadius)
+                return 1f;
+            if (distance >= influenceRadius)
+                return 0f;
+            return 1f - (distance - captureRadius) / (influenceRadius - captureRadius);
+        }
+
+        private void Detach(ref Fragment f, Vector2 obstacleVelocity)
+        {
+            float kickAngle = RandomRange(0f, 2f * Mathf.PI);
+            float kick = RandomRange(0f, _settings.DetachKick);
+            f.Velocity = obstacleVelocity + new Vector2(Mathf.Cos(kickAngle), Mathf.Sin(kickAngle)) * kick;
+            f.AngularVelocity = RandomRange(-_settings.MaxSpin, _settings.MaxSpin);
+            f.State = FragmentState.Free;
+        }
+
+        private void Consume(ref Fragment f, Vector2 holeCenter)
+        {
+            f.LocalPosition = f.Position - holeCenter;
+            f.ConsumeProgress = 0f;
+            f.State = FragmentState.Consumed;
+            ConsumedThisFrame++;
+        }
+
+        private float RandomRange(float min, float max) => min + (float)_random.NextDouble() * (max - min);
+
+        // Caches the obstacle's 2D pose once per frame and keeps last frame's pose for point velocities.
+        private sealed class Obstacle
+        {
+            private readonly Transform _transform;
+            private Vector2 _previousPosition;
+            private float _previousRotation;
+
+            public Obstacle(Transform transform)
+            {
+                _transform = transform;
+                Sample();
+                EndFrame();
+            }
+
+            public Vector2 Position { get; private set; }
+            public float Rotation { get; private set; }
+
+            private float _cos = 1f;
+            private float _sin;
+
+            public void Sample()
+            {
+                Position = _transform.position;
+                Rotation = _transform.eulerAngles.z;
+                float radians = Rotation * Mathf.Deg2Rad;
+                _cos = Mathf.Cos(radians);
+                _sin = Mathf.Sin(radians);
+            }
+
+            public void EndFrame()
+            {
+                _previousPosition = Position;
+                _previousRotation = Rotation;
+            }
+
+            public Vector2 ToWorld(Vector2 local) =>
+                Position + new Vector2(local.x * _cos - local.y * _sin, local.x * _sin + local.y * _cos);
+
+            public Vector2 PointVelocity(Vector2 local, float deltaTime)
+            {
+                if (deltaTime <= 0f)
+                    return Vector2.zero;
+                Vector2 previous = _previousPosition + Rotate(local, _previousRotation);
+                return (ToWorld(local) - previous) / deltaTime;
+            }
+
+            private static Vector2 Rotate(Vector2 v, float degrees)
+            {
+                float radians = degrees * Mathf.Deg2Rad;
+                float cos = Mathf.Cos(radians);
+                float sin = Mathf.Sin(radians);
+                return new Vector2(v.x * cos - v.y * sin, v.x * sin + v.y * cos);
+            }
+        }
+    }
+}

@@ -29,17 +29,17 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 | `HoleController`: smoothing, screen clamp, `Center`, world `Velocity` | ✅ | Exponential follow (frame-rate independent), clamp keeps disc on screen. EditMode tests ×4 |
 | Hole visual: black disc + spiral, two guide rings | 🔶 | `Prefabs/Hole.prefab`: dark disc + capture ring (LineRenderer). Missing: spiral, 2nd guide ring, spin — §6 polish |
 
-## 2. Debris simulation (≈ 2 h) — top priority
+## 2. Debris simulation (≈ 2 h) — top priority 🔶 (hands-on feel pass left)
 | Item | Status | Notes |
 |---|---|---|
-| `Fragment` data + `DebrisSystem` arrays, preallocated | ❌ | |
-| Detach: Attached → Free inside outer radius, inherit obstacle point velocity | ❌ | |
-| Simulate: attraction to CURRENT center, mass, damping, max speed, swirl, tumble | ❌ | |
-| Consume: Free → Consumed inside inner radius, shrink into center, recycle | ❌ | Consumed = safe for balloon |
-| `FragmentRenderer` with `RenderMeshInstanced`, shared meshes | ❌ | Check instancing limits |
-| Test wall generated at runtime (grid) for early feel testing | ❌ | Replaced by sliced wall in §3 |
-| EditMode tests: integration step, state transitions | ❌ | |
-| Feel pass #1 vs reference videos (spec §9 routine) | ❌ | Trailing tail, overshoot then arc back, no "whole strip follows hole" |
+| `Fragment` data + `DebrisSystem` arrays, preallocated | ✅ | Capacity = sum of obstacle fragment counts, computed at load |
+| Detach: Attached → Free inside outer radius, inherit obstacle point velocity | ✅ | Point velocity from last frame's obstacle pose (moving + rotating obstacles) |
+| Simulate: attraction to CURRENT center, mass, damping, max speed, swirl, tumble | ✅ | `DebrisSettings.asset`. Pull is full inside capture radius, fades to 0 at influence radius (6) so far stragglers stay behind. dt clamped to 1/30 |
+| Consume: Free → Consumed inside inner radius, shrink into center, recycle | ✅ | Shrinks into the moving hole centre over 0.12 s, then Dead (skipped). `ConsumedThisFrame` for score/juice |
+| `FragmentRenderer` with `RenderMeshInstanced`, shared meshes | ✅ | Batches of ≤1023 per call; no shadows (mobile). >1023 path not exercised yet (test walls = 648 chips) |
+| Test wall generated at runtime (grid) for early feel testing | ✅ | `GridWall` ×2 under `TestWalls` in Game.unity; **R** key resets (editor/dev builds). Replaced by sliced wall in §3 |
+| EditMode tests: integration step, state transitions | ✅ | 8 tests in `DebrisSystemTests` (12 total, all green) |
+| Feel pass #1 vs reference videos (spec §9 routine) | 🔶 | Scripted swipe in Play Mode: round bite, debris cloud trails hole, few stragglers, some chips orbit near capture ring. **Hands-on pass by user still needed** (drag with mouse in Game view, tune `DebrisSettings` live) |
 
 ## 3. Sliced wall with volume (≈ 1 h)
 | Item | Status | Notes |
@@ -101,6 +101,7 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
       phrase it in the submission. Context lives in `AGENTS.md` so Codex can take over at any time.
 - [ ] Detach rule: pure radius (every Attached fragment inside outer radius) vs. only "exposed"
       fragments (having a free neighbour). Start with radius; revisit if bites look wrong.
+- [ ] Chips orbiting near the capture ring for a while (swirl vs damping) — keep as "vortex" look or add extra damping inside capture radius? Decide during feel pass.
 - [ ] Non-destructible obstacles (dark walls/funnels in the demo) — include in block C or skip?
 - [x] Fragment simulation: custom struct-array sim + instanced rendering, no PhysX (user, setup).
 - [x] Context files: `AGENTS.md` main, `CLAUDE.md` imports it (user, setup).

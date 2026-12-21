@@ -1,0 +1,43 @@
+using UnityEngine;
+
+namespace Radial.Debris
+{
+    [CreateAssetMenu(menuName = "Radial/Debris Settings", fileName = "DebrisSettings")]
+    public sealed class DebrisSettings : ScriptableObject
+    {
+        [Header("Attraction")]
+        [Tooltip("Acceleration toward the hole for a mass-1 fragment inside the capture radius, units/s².")]
+        [SerializeField, Min(0f)] private float _attraction = 70f;
+        [Tooltip("Pull fades linearly from the capture radius to zero here; fragments further away drift and stay behind.")]
+        [SerializeField, Min(0f)] private float _influenceRadius = 6f;
+        [Tooltip("Tangential share of the pull, gives the spiral inflow. 0 = straight in.")]
+        [SerializeField, Range(0f, 1f)] private float _swirl = 0.25f;
+
+        [Header("Motion")]
+        [Tooltip("Velocity damping, 1/s. Higher = debris follows the hole more tightly, less overshoot.")]
+        [SerializeField, Min(0f)] private float _damping = 2.5f;
+        [SerializeField, Min(0.1f)] private float _maxSpeed = 25f;
+        [Tooltip("Random relative mass spread (±). Different masses make pieces separate instead of moving as one block.")]
+        [SerializeField, Range(0f, 0.9f)] private float _massJitter = 0.35f;
+
+        [Header("Detach")]
+        [Tooltip("Random velocity added on detach, units/s.")]
+        [SerializeField, Min(0f)] private float _detachKick = 1f;
+        [Tooltip("Max tumble speed of a free fragment, degrees/s.")]
+        [SerializeField, Min(0f)] private float _maxSpin = 360f;
+
+        [Header("Consume")]
+        [Tooltip("Time to shrink into the hole centre once consumed, s.")]
+        [SerializeField, Min(0.01f)] private float _consumeDuration = 0.12f;
+
+        public float Attraction => _attraction;
+        public float InfluenceRadius => _influenceRadius;
+        public float Swirl => _swirl;
+        public float Damping => _damping;
+        public float MaxSpeed => _maxSpeed;
+        public float MassJitter => _massJitter;
+        public float DetachKick => _detachKick;
+        public float MaxSpin => _maxSpin;
+        public float ConsumeDuration => _consumeDuration;
+    }
+}

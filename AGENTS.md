@@ -162,7 +162,7 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
 
 ## What's Running Right Now
 
-§0 setup + §1 hole control done: `GameBootstrap` drives `HoleInput` → `HoleController`; `Hole.prefab` placeholder visual. No debris yet. See `TASKS.md`.
+§0–§2 done (feel pass pending): `GameBootstrap` runs input → hole → `DebrisSystem` → `FragmentRenderer`. Test obstacles are runtime `GridWall`s (no seamless whole mesh yet — §3). No balloon / game loop yet. See `TASKS.md`.
 
 ## Gotchas
 
@@ -174,5 +174,8 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
   debris/detach math, screen offset for input.
 - Wall must look seamless before first capture → draw the whole mesh, swap to fragments on first
   detach (fragment meshes must line up exactly with the whole mesh).
-- `RenderMeshInstanced`: material needs *Enable GPU Instancing*; verify batch size limits for the
-  Unity version in use before relying on >1023 instances per call.
+- `RenderMeshInstanced`: material needs *Enable GPU Instancing*; `FragmentRenderer` splits draws into
+  ≤1023-instance calls. Fragment meshes are baked at final size (scale 1; shrink only on consume).
+- Obstacles may move in XY and rotate around Z only — `DebrisSystem` reads `eulerAngles.z` and ignores scale.
+- `Graphics.RenderMeshInstanced` draws are not visible in Scene/Game view outside Play Mode — use
+  `GridWall` gizmos when editing.

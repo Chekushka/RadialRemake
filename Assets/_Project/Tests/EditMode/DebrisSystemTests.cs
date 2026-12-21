@@ -1,0 +1,147 @@
+using NUnit.Framework;
+using Radial.Debris;
+using Radial.Hole;
+using UnityEngine;
+
+namespace Radial.Tests
+{
+    public sealed class DebrisSystemTests
+    {
+        private const float Dt = 1f / 60f;
+        private static readonly Vector2 FarAway = new(1000f, 1000f);
+
+        private DebrisSettings _settings;
+        private HoleSettings _hole;
+        private GameObject _obstacle;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _settings = ScriptableObject.CreateInstance<DebrisSettings>();
+            _hole = ScriptableObject.CreateInstance<HoleSettings>();
+            _obstacle = new GameObject("Obstacle");
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Object.DestroyImmediate(_settings);
+            Object.DestroyImmediate(_hole);
+            Object.DestroyImmediate(_obstacle);
+        }
+
+        [Test]
+        public void Falloff_FullInsideCapture_ZeroBeyondInfluence_LinearBetween()
+        {
+            Assert.That(DebrisSystem.Falloff(1f, 2f, 6f), Is.EqualTo(1f));
+            Assert.That(DebrisSystem.Falloff(4f, 2f, 6f), Is.EqualTo(0.5f).Within(1e-5f));
+            Assert.That(DebrisSystem.Falloff(7f, 2f, 6f), Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void Tick_DetachesOnlyAttachedFragmentsInsideCaptureRadius()
+        {
+            DebrisSystem debris = CreateSystem(2);
+            int obstacle = debris.AddObstacle(_obstacle.transform);
+            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f, 0);
+            debris.AddFragment(obstacle, new Vector2(_hole.CaptureRadius + 0.5f, 0f), 0f, 0.1f, 0);
+
+            debris.Tick(new Vector2(-0.1f, 0f), _hole, Dt);
+
+            Assert.That(debris.Fragments[0].State, Is.EqualTo(FragmentState.Free));
+            Assert.That(debris.Fragments[1].State, Is.EqualTo(FragmentState.Attached));
+        }
+
+        [Test]
+        public void Detach_InheritsObstaclePointVelocity()
+        {
+            DebrisSystem debris = CreateSystem(1);
+            int obstacle = debris.AddObstacle(_obstacle.transform);
+            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f, 0);
+            debris.Tick(FarAway, _hole, Dt);
+
+            _obstacle.transform.position = new Vector3(0.1f, 0f, 0f); // 6 units/s at 60 fps
+            debris.Tick(new Vector2(0.1f, -1f), _hole, Dt);
+
+            Fragment f = debris.Fragments[0];
+            Assert.That(f.State, Is.EqualTo(FragmentState.Free));
+            Assert.That(f.Velocity.x, Is.EqualTo(6f).Within(_settings.DetachKick + 0.5f));
+        }
+
+        [Test]
+        public void Attached_FollowsRotatingObstacle()
+        {
+            DebrisSystem debris = CreateSystem(1);
+            int obstacle = debris.AddObstacle(_obstacle.transform);
+            debris.AddFragment(obstacle, new Vector2(1f, 0f), 0f, 0.1f, 0);
+
+            _obstacle.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+            debris.Tick(FarAway, _hole, Dt);
+
+            Assert.That(Vector2.Distance(debris.Fragments[0].Position, new Vector2(0f, 1f)), Is.LessThan(1e-4f));
+        }
+
+        [Test]
+        public void Integrate_KeepsMomentumRightAfterHoleReversal()
+        {
+            Fragment f = FreeFragment(Vector2.zero, new Vector2(10f, 0f));
+
+            DebrisSystem.Integrate(ref f, new Vector2(-1f, 0f), _settings, _hole.CaptureRadius, Dt);
+
+            Assert.That(f.Velocity.x, Is.GreaterThan(8f), "Direction must change gradually, not snap to the hole.");
+        }
+
+        [Test]
+        public void Integrate_PullsRestingFragmentTowardHole()
+        {
+            Fragment f = FreeFragment(new Vector2(3f, 0f), Vector2.zero);
+
+            for (int i = 0; i < 30; i++)
+                DebrisSystem.Integrate(ref f, Vector2.zero, _settings, _hole.CaptureRadius, Dt);
+
+            Assert.That(f.Position.magnitude, Is.LessThan(2.5f));
+        }
+
+        [Test]
+        public void Integrate_NoPullBeyondInfluenceRadius()
+        {
+            Fragment f = FreeFragment(new Vector2(_settings.InfluenceRadius + 1f, 0f), Vector2.zero);
+
+            DebrisSystem.Integrate(ref f, Vector2.zero, _settings, _hole.CaptureRadius, Dt);
+
+            Assert.That(f.Velocity, Is.EqualTo(Vector2.zero));
+        }
+
+        [Test]
+        public void Consume_MakesFragmentSafeThenDeadAfterDuration()
+        {
+            DebrisSystem debris = CreateSystem(1);
+            int obstacle = debris.AddObstacle(_obstacle.transform);
+            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f, 0);
+
+            debris.Tick(Vector2.zero, _hole, Dt); // detach
+            debris.Tick(Vector2.zero, _hole, Dt); // inside consume radius
+
+            Assert.That(debris.Fragments[0].State, Is.EqualTo(FragmentState.Consumed));
+            Assert.That(debris.Fragments[0].IsDangerous, Is.False);
+            Assert.That(debris.ConsumedThisFrame, Is.EqualTo(1));
+
+            int frames = Mathf.CeilToInt(_settings.ConsumeDuration / Dt) + 1;
+            for (int i = 0; i < frames; i++)
+                debris.Tick(Vector2.zero, _hole, Dt);
+
+            Assert.That(debris.Fragments[0].State, Is.EqualTo(FragmentState.Dead));
+        }
+
+        private DebrisSystem CreateSystem(int capacity) => new(_settings, capacity);
+
+        private static Fragment FreeFragment(Vector2 position, Vector2 velocity) => new()
+        {
+            Position = position,
+            Velocity = velocity,
+            Mass = 1f,
+            Scale = 1f,
+            State = FragmentState.Free,
+        };
+    }
+}

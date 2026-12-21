@@ -1,5 +1,10 @@
+using Radial.Debris;
 using Radial.Hole;
+using Radial.Obstacles;
 using UnityEngine;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using UnityEngine.InputSystem;
+#endif
 
 namespace Radial.Core
 {
@@ -14,24 +19,54 @@ namespace Radial.Core
         [SerializeField] private HoleView _holeView;
         [SerializeField] private Vector2 _holeStartOffset = new(0f, -2f);
 
+        [Header("Debris")]
+        [SerializeField] private DebrisSettings _debrisSettings;
+        [SerializeField] private Material _fragmentMaterial;
+        [SerializeField] private GridWall[] _walls;
+
         private HoleInput _holeInput;
+        private DebrisSystem _debris;
+        private FragmentRenderer _fragmentRenderer;
 
         private void Awake()
         {
             Application.targetFrameRate = TargetFrameRate;
             _holeInput = new HoleInput();
             _hole.Init(_holeSettings, _camera);
-            _hole.ResetTo(_holeStartOffset);
             _holeView.Apply(_holeSettings);
+
+            int capacity = 0;
+            foreach (GridWall wall in _walls)
+                capacity += wall.FragmentCount;
+            _debris = new DebrisSystem(_debrisSettings, capacity);
+            _fragmentRenderer = new FragmentRenderer(_fragmentMaterial, capacity);
+
+            ResetLevel();
         }
 
         private void Update()
         {
-            _hole.Tick(_holeInput.ReadScreenDelta(), Time.deltaTime);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
+                ResetLevel();
+#endif
+            float dt = Time.deltaTime;
+            _hole.Tick(_holeInput.ReadScreenDelta(), dt);
+            _debris.Tick(_hole.Center, _holeSettings, dt);
+            _fragmentRenderer.Render(_debris.Fragments);
 #if UNITY_EDITOR
             // Live-tune radii in Play Mode; settings asset edits don't notify the view.
             _holeView.Apply(_holeSettings);
 #endif
+        }
+
+        private void ResetLevel()
+        {
+            _hole.ResetTo(_holeStartOffset);
+            _debris.Clear();
+            _fragmentRenderer.Clear();
+            foreach (GridWall wall in _walls)
+                wall.Register(_debris, _fragmentRenderer);
         }
     }
 }
