@@ -21,13 +21,13 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 | Remove unused template packages | ✅ | Removed via Package Manager: visualscripting, multiplayer.center, collab-proxy, ai.navigation, timeline, cinemachine |
 | Portrait setup: Android, portrait orientation, Mobile quality tier | ✅ | Active target Android, IL2CPP + ARM64, orientation Portrait, Android → `Mobile` quality tier, app id `com.prototype.radialremake`. Game view 1080×1920 is per-user (UserSettings) — set by hand in Game view |
 
-## 1. Hole control (≈ 1 h) — top priority
+## 1. Hole control (≈ 1 h) — top priority ✅ (visual polish → §6)
 | Item | Status | Notes |
 |---|---|---|
-| `HoleSettings` SO (radii, smoothing, sensitivity) | ❌ | Outer ≈ 2.5–3× hole radius (from video) |
-| `HoleInput`: relative drag via `Pointer.current` | ❌ | Finger delta moves hole, no teleport on touch-down |
-| `HoleController`: smoothing, screen clamp, `Center`, world `Velocity` | ❌ | Lives in camera space (see Gotchas) |
-| Hole visual: black disc + spiral, two guide rings | ❌ | Placeholder first, polish later |
+| `HoleSettings` SO (radii, smoothing, sensitivity) | ✅ | `Configs/Settings/HoleSettings.asset`: visual 0.65, consume 0.55, capture 1.8, sensitivity 1, sharpness 30 — first guess, tune in §2 |
+| `HoleInput`: relative drag via `Pointer.current` | ✅ | Verified in Play Mode with queued mouse events: press = no jump, 200×100 px → exact world delta |
+| `HoleController`: smoothing, screen clamp, `Center`, world `Velocity` | ✅ | Exponential follow (frame-rate independent), clamp keeps disc on screen. EditMode tests ×4 |
+| Hole visual: black disc + spiral, two guide rings | 🔶 | `Prefabs/Hole.prefab`: dark disc + capture ring (LineRenderer). Missing: spiral, 2nd guide ring, spin — §6 polish |
 
 ## 2. Debris simulation (≈ 2 h) — top priority
 | Item | Status | Notes |
@@ -73,6 +73,7 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 | Feel pass #2: record spec §9 routine, compare with demo frames | ❌ | Note differences in SUBMISSION_NOTES |
 | Toggle for decorative effects (spec: motion must read without them) | ❌ | |
 | Juice: hole pulse on consume, light camera shake, subtle audio (optional) | ❌ | Only after feel is right |
+| Hole look: spiral (procedural shader, no texture), spin, 2nd guide ring | ❌ | Moved from §1 |
 
 ## 7. Performance (≈ 0.5 h)
 | Item | Status | Notes |

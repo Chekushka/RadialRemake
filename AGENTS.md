@@ -161,12 +161,14 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
 
 ## What's Running Right Now
 
-§0 setup done: `Game.unity` (camera, directional light, global volume), Android/portrait settings, lean package set. No gameplay code yet. See `TASKS.md`.
+§0 setup + §1 hole control done: `GameBootstrap` drives `HoleInput` → `HoleController`; `Hole.prefab` placeholder visual. No debris yet. See `TASKS.md`.
 
 ## Gotchas
 
 - Android defaults to **30 fps** — set `Application.targetFrameRate = 60` in `GameBootstrap`.
 
+- Camera: perspective, at (0, 0, -30), no rotation, FOV 33° → visible plane z=0 is ≈ 8.4 × 17.8 units
+  at 9:19.5. `HoleController` assumes this (no camera rotation). Template Global Volume adds a vignette.
 - Hole is in **camera space**; its world velocity includes camera scroll. Use world velocity for
   debris/detach math, screen offset for input.
 - Wall must look seamless before first capture → draw the whole mesh, swap to fragments on first
