@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Radial.Feel
 {
-    // Run score: +1 per eaten piece times the combo multiplier, carried across levels until the run ends.
+    // Run score: +1 per eaten piece times the combo multiplier, carried across levels; a retry drops only the current level's points.
     // The combo grows every FragmentsPerStep pieces eaten without a pause longer than ComboGap.
     public sealed class ScoreCounter
     {
@@ -48,13 +48,6 @@ namespace Radial.Feel
         public void RewindLevel()
         {
             Score = _levelStart;
-            ResetCombo();
-        }
-
-        // New run.
-        public void Reset()
-        {
-            Score = _levelStart = 0;
             ResetCombo();
         }
 

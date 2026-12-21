@@ -82,9 +82,6 @@ namespace Radial.Tests
             score.RewindLevel();
             Assert.That(score.Score, Is.EqualTo(5));
             Assert.That(score.LevelScore, Is.EqualTo(0));
-
-            score.Reset();
-            Assert.That(score.Score, Is.EqualTo(0));
         }
 
         [Test]

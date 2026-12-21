@@ -12,7 +12,6 @@ namespace Radial.Hole
         private Vector2 _targetOffset;
 
         public Vector2 Center { get; private set; }
-        public Vector2 Velocity { get; private set; }
 
         public void Init(HoleSettings settings, Camera gameCamera)
         {
@@ -24,7 +23,6 @@ namespace Radial.Hole
         {
             _offset = _targetOffset = ClampToBounds(offset, VisibleHalfExtents(_camera), _settings.VisualRadius);
             Center = CameraOrigin() + _offset;
-            Velocity = Vector2.zero;
             ApplyTransform();
         }
 
@@ -41,9 +39,7 @@ namespace Radial.Hole
                 _settings.VisualRadius);
             _offset = Follow(_offset, _targetOffset, _settings.FollowSharpness, deltaTime);
 
-            Vector2 center = CameraOrigin() + _offset;
-            Velocity = (center - Center) / deltaTime;
-            Center = center;
+            Center = CameraOrigin() + _offset;
             ApplyTransform();
         }
 

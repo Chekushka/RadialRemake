@@ -68,7 +68,7 @@ Plain MonoBehaviours + plain C# classes, one composition root. Keep it flat and 
 | `GameBootstrap` | MonoBehaviour | Composition root in `Game.unity`: creates/wires systems, owns the update order. |
 | `GameSession` | C# class | State: Playing / Lost / Won; restart = reset systems, **no scene reload**. |
 | `HoleInput` | C# class | Pointer delta → target offset (relative drag, not absolute teleport). |
-| `HoleController` | MonoBehaviour | Moves hole toward target (tunable smoothing), clamps to screen, exposes `Center`, `Velocity`. |
+| `HoleController` | MonoBehaviour | Moves hole toward target (tunable smoothing), clamps to screen, exposes `Center`. |
 | `DebrisSystem` | C# class | Owns all fragment data arrays; detach / simulate / consume. The heart of the game. |
 | `FragmentRenderer` | C# class | Builds matrices per mesh batch, calls `RenderMeshInstanced`. |
 | `FragmentedObstacle` | MonoBehaviour | Authored obstacle: `Whole` child mesh + baked chip positions + one shared chip mesh. Shows whole mesh until `DebrisSystem.ObstacleBroken`. |
@@ -94,7 +94,7 @@ hole, HUD and popups use real time so control never stalls.
 
 **Rules:**
 - Level change (win → next) destroys the `Level N` root and rebuilds; `DebrisSystem`/`FragmentRenderer` are
-  recreated with that level's exact capacity. Score is a run: it carries across levels (`ScoreCounter.StartLevel`), a loss ends the run (best score in PlayerPrefs) and the next tap starts a new run from the first level — on level 1 that is an instant restart without rebuild.
+  recreated with that level's exact capacity. Score is a run: it carries across levels (`ScoreCounter.StartLevel`), a loss records the best score (PlayerPrefs) and the next tap replays the **same level** (same blocks/seed, spec §8) as an instant in-place restart, dropping that level's points (`ScoreCounter.RewindLevel`).
 - Systems talk via direct references set in `GameBootstrap` + C# events on `GameSession`
   (`Lost`, `Won`, `Restarted`). No static singletons, no `FindObjectOfType` at runtime.
 - Tuning values live in ScriptableObjects (`HoleSettings`, `DebrisSettings`), never hard-coded.
@@ -132,11 +132,13 @@ Docs/
 
 ```
 struct Fragment            // one element of DebrisSystem arrays (SoA ok if profiling asks)
-  Vector2 pos, vel; float rot, angVel; float scale; float mass;
-  byte meshId;            // FragmentRenderer batch id = (shared mesh, obstacle colour material)
-  FragmentState state;    // Attached / Free / Consumed / Dead
-  short obstacleIndex; int localIndex;  // back-ref while Attached
-  float consumeT;         // 0..1 shrink progress while Consumed
+  Vector2 Position, Velocity; float Rotation, AngularVelocity; float Scale, Mass, Radius;
+  Vector2 TumbleAxis; float TumbleAngle;   // out-of-plane tumble, visual only (shows chip thickness)
+  Vector2 LocalPosition; float LocalRotation;  // pose relative to the obstacle while Attached
+  float ConsumeProgress;  // 0..1 shrink progress while Consumed
+  float Age, Depth;       // seconds since detach; render-only Z sink into the hole
+  short ObstacleIndex; byte MeshId;  // MeshId = FragmentRenderer batch id (shared mesh × obstacle colour)
+  FragmentState State;    // Attached / Free / Consumed / Dead
 ```
 - `Consumed` fragments are excluded from balloon collision — spec requirement.
 - Attached fragment world pose is derived, not stored, while Attached (obstacles move/rotate).
@@ -183,10 +185,10 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
 ## What's Running Right Now
 
 §0–§8 done (hands-on feel pass + on-device profiling pending): `GameBootstrap` loads level N from
-`LevelProgression` (static `Level_01`, then generated from 6 blocks × 2 templates), then runs balloon →
+`LevelProgression` (static `Level_01`, then generated from a 12-block library × 2 templates), then runs balloon →
 camera → hole → obstacle motion → debris → collision (fragments + solids) → feedback → render → sky/HUD.
 Feel pass #3 added score/combo/popups, shake + hit-stop, particles, living balloon with eyes, 3D parallax
-sky, Fredoka font; then realistic balloon (wind drift + pendulum + burner), synthesized SFX, per-obstacle colours, hole trail, combo aura, wind streaks. Shape blocks (hearts, circles, star, ring + X, sun, hive) in a 12-block library; Level_01 = walls → hearts → spinning star. Win → tap → next level (score carries); loss → run over (total + best) → tap → level 1. Hot path 0 B/frame. Dev keys: R retry,
+sky, Fredoka font; then realistic balloon (wind drift + pendulum + burner), synthesized SFX, per-obstacle colours, hole trail, combo aura, wind streaks. Shape blocks (hearts, circles, star, ring + X, sun, hive) in a 12-block library; Level_01 = walls → hearts → spinning star. Win → tap → next level (score carries); loss → game over (total + best) → tap → same level again. Hot path 0 B/frame. Dev keys: R retry,
 N next level, V decor toggle (also turns off shake, hit-stop and particles). Next: §9 delivery (video, archive, notes). See `TASKS.md`.
 
 ## Gotchas
@@ -203,8 +205,8 @@ N next level, V decor toggle (also turns off shake, hit-stop and particles). Nex
   at 9:19.5. `HoleController` assumes this (no camera rotation). Template Global Volume adds a vignette.
 - Camera shake (offset + tiny roll) is written at the end of `TickFeedback` and undone by `FollowBalloon`
   next frame. Anything gameplay that reads the camera must run before that, or it shakes too.
-- Hole is in **camera space**; its world velocity includes camera scroll. Use world velocity for
-  debris/detach math, screen offset for input.
+- Hole is in **camera space**; its world motion includes camera scroll. Debris pulls toward the current
+  world `Center`; detach velocity = obstacle point velocity (hole velocity is not used); input is a screen offset.
 - Wall must look seamless before first capture → draw the whole mesh, swap to fragments on first
   detach. Whole renderer and `FragmentRenderer` must share material + shadow settings (both no shadows)
   or the swap pops. Don't bevel chips: bevels draw a groove grid on the intact remainder.

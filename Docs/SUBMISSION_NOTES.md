@@ -31,6 +31,7 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 | §6 Feel pass #4 | Wind drift + pendulum balloon with burner, clearance check, numpy SFX synth + `GameAudio`, colour batches in `FragmentRenderer`, Glow shader, trail/aura/wind streaks, Play Mode check | Asked for a realistic balloon (keep the eyes, drop the combo squash), generated sound, colour per obstacle, all four extra effects |
 | §5 Shapes + run score | Shape masks + union mesh in the slicer, 6 shape blocks + Level_01 update via Unity CLI, run score with best, previews of every block, tests | Asked for interesting shapes and total score; chose all shapes, score as a run ending on loss, Level_01 update |
 | §8 Generator | Wrote BlockLibrary, DifficultyTemplate, LevelProgression, LevelGenerator, level rebuild on win, HUD level label, tests; generated 3 more blocks and configs via Unity CLI; checked levels 1–6 in Play Mode | Started the bonus item |
+| Spec audit | Ran an independent read-only audit agent (spec vs code/assets/docs); fixed loss → same level, removed dead `HoleController.Velocity`, refreshed stale AGENTS/TASKS facts | Asked for the audit and the fixes |
 
 ## Changes after comparing with the original
 - Removed the tangential swirl force: it made pieces orbit the hole forever; the original pulls them straight in.
@@ -45,7 +46,7 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
   like a pendulum; the original's balloon flies dead straight. Clearance re-checked on levels 1–8.
 - Obstacles are coloured per wall (original: all white); sound is synthesized (original has music + SFX).
 - Obstacle shapes (hearts, stars, sun, rings, X's, hexagons, honeycomb) are voxel masks on the chip grid, so
-  their edges are stepped like the pieces they break into. Score is a run across levels; a loss ends it.
+  their edges are stepped like the pieces they break into. Score carries across levels; a loss replays the same level (spec §8) and drops only that level's points.
 - (fill during feel passes)
 
 ## Credits

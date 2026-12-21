@@ -35,8 +35,8 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 | `Fragment` data + `DebrisSystem` arrays, preallocated | ✅ | Capacity = sum of obstacle fragment counts, computed at load |
 | Detach: Attached → Free inside outer radius, inherit obstacle point velocity | ✅ | Point velocity from last frame's obstacle pose (moving + rotating obstacles) |
 | Simulate: attraction to CURRENT center, mass, damping, max speed, tumble | ✅ | Swirl force removed (caused endless orbits, see Gotchas). | `DebrisSettings.asset`. Pull is full inside capture radius, fades to 0 at influence radius (6) so far stragglers stay behind. dt clamped to 1/30 |
-| Consume: Free → Consumed inside inner radius, shrink into center, recycle | ✅ | Shrinks into the moving hole centre over 0.12 s, then Dead (skipped). `ConsumedThisFrame` for score/juice |
-| `FragmentRenderer` with `RenderMeshInstanced`, shared meshes | ✅ | Batches of ≤1023 per call; no shadows (mobile). >1023 path not exercised yet (test walls = 648 chips) |
+| Consume: Free → Consumed inside inner radius, shrink into center, recycle | ✅ | Shrinks into the moving hole centre over `ConsumeDuration` (0.22 s), then Dead (skipped). `ConsumedThisFrame` for score/juice |
+| `FragmentRenderer` with `RenderMeshInstanced`, shared meshes | ✅ | Batches of ≤1023 per call; no shadows (mobile). >1023 split used by Level_01 (1400 fragments) |
 | Test wall generated at runtime (grid) for early feel testing | ✅ | Replaced in §3 by sliced `FragmentedObstacle`s (`Obstacles/SlicedWallTop`, `SlicedWallLeft`); `GridWall` deleted. **R** key resets (editor/dev builds) |
 | EditMode tests: integration step, state transitions | ✅ | 8 tests in `DebrisSystemTests` (12 total, all green) |
 | Feel pass #1 vs reference videos (spec §9 routine) | 🔶 | Scripted swipe in Play Mode: round bite, debris cloud trails hole, few stragglers, some chips orbit near capture ring. **Hands-on pass by user still needed** (drag with mouse in Game view, tune `DebrisSettings` live) |
@@ -63,11 +63,11 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 | `BlockDefinition` (prefab + height + difficulty category) + block library SO | ✅ | `BlockDefinition` SOs + `BlockLibrary` in `Configs/Blocks/` (library added in §8) |
 | `LevelDefinition` (ordered block list) + `LevelBuilder` | ✅ | `Configs/Levels/Level_01` (start y 4, blocks A→B→C). `LevelBuilder.Build` stacks prefabs under a runtime `Level N` root; finish = top of last block. Retry resets motions in place, no rebuild |
 | Block A: sliced wall (the required volumetric obstacle) | ✅ | `Block_Walls` (h 18): full-width wall 8.36×2.64 + two off-centre walls |
-| Block B: rotating/moving obstacles (`Rotator` / `Mover`, activation on enter view) | ✅ | `Block_Spinners` (h 20): two rotating bars + two sliders closing the centre together. Motion = pure function of time since activation (2 u above top edge) → identical retries |
-| Block C: third block (e.g. funnels / shapes) | ✅ | `Block_Funnel` (h 20): non-destructible dark `\ /` funnel + side walls (`SolidObstacle`, kills balloon; 0.77 u clearance on the balloon path), sliced cluster, moving + static bars |
-| Level length tuned to 20–30 s | ✅ | Finish y 62, balloon from −5.3 at 2.5 u/s ≈ 27 s. 1454 fragments (>1023 batch split now used). Idle run loses at block B sliders (y≈37.6) |
+| Block B: rotating/moving obstacles (`Rotator` / `Mover`, activation on enter view) | ✅ | Level_01 = `Block_Walls` (18) → `Block_Hearts` (16, `Mover`) → `Block_StarSpin` (18, `Rotator` + 2 `Mover`). Earlier `Block_Spinners` stays in the library. Motion = pure function of time since activation (2 u above top edge) → identical retries |
+| Block C: third block (e.g. funnels / shapes) | ✅ | Now `Block_StarSpin` in Level_01; `Block_Funnel` (h 20, in library): non-destructible dark `\ /` funnel + side walls (`SolidObstacle`, kills balloon; 0.77 u clearance on the balloon path), sliced cluster, moving + static bars |
+| Level length tuned to 20–30 s | ✅ | Finish y 56, balloon from −5.33 at 2.5 u/s ≈ 24.5 s. 1400 fragments. Idle-run check not redone on the current Level_01 (see open questions) |
 | Shaped obstacles + new blocks (user asked) | ✅ | `ObstacleShape` mask on the slicer grid: circle, ring, diamond, triangle, star, sun, heart, X, hexagon, honeycomb; seamless whole mesh = union of kept cells. 6 new blocks: Easy `Block_Hearts`, `Block_Circles`; Medium `Block_StarSpin` (rotating star + sliding hexes), `Block_RingCross` (sliding ring + counter-rotating X's); Hard `Block_Sun` (rotating sun), `Block_Hive` (honeycomb wall + spinning hexes + sliding hive). Library 12 blocks. **Level_01 now Walls → Hearts → StarSpin** (sliced wall + rotation still covered) |
-| Run score across levels (user asked) | ✅ | Score carries across levels; loss ends the run: "Game over / New best" with total, best (PlayerPrefs) and levels cleared, tap → new run from level 1. Win screen: level score + run total. Pieces eaten after the attempt ends don't count |
+| Run score across levels (user asked) | ✅ | Score carries across levels; loss shows "Game over / New best" with total, best (PlayerPrefs) and levels cleared, tap → same level again (spec §8), that level's points dropped. Win screen: level score + run total. Pieces eaten after the attempt ends don't count |
 
 ## 6. Feel & polish (≈ 1 h, spend leftover time here) 🔶 (hands-on pass by user left)
 | Item | Status | Notes |
@@ -93,7 +93,7 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 | Item | Status | Notes |
 |---|---|---|
 | `DifficultyTemplate` SO ×2 (e.g. Easy→Medium→Easy) | ✅ | `Configs/Templates/EasyMediumEasy`, `MediumHardMedium` |
-| `LevelGenerator` seeded by level number; static levels first, then generated | ✅ | `Configs/Levels/LevelProgression`: static `Level_01`, then generated (seed = level number, 3 blocks). Win + tap → next level (world rebuilt, debris arrays resized at load only); loss + tap → same level. HUD shows "Level N"; **N** skips a level in dev builds. Block library = 6 blocks (2 per difficulty: + `Block_Pillars`, `Block_Cross`, `Block_Corridor`). Generated levels 56–62 u ≈ 24–27 s |
+| `LevelGenerator` seeded by level number; static levels first, then generated | ✅ | `Configs/Levels/LevelProgression`: static `Level_01`, then generated (seed = level number, 3 blocks). Win + tap → next level (world rebuilt, debris arrays resized at load only); loss + tap → same level. HUD shows "Level N"; **N** skips a level in dev builds. Block library = 12 blocks (incl. 6 shape blocks). Generated levels 56–62 u ≈ 24–27 s |
 | EditMode test: same seed → same block sequence | ✅ | + slots follow template difficulty, other seeds differ, static levels come first (30 tests total) |
 
 ## 9. Delivery
@@ -110,7 +110,7 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
       fragments (having a free neighbour). Start with radius; revisit if bites look wrong.
 - [x] Chips orbiting the hole forever — root cause: constant tangential swirl force balanced by damping → stable orbit at r = swirl²·A/(m·damping²) (≈1.06 for light chips, > consume 0.55). Swirl removed; pull is purely central. Regression test added.
 - [x] Parked stragglers kept tumbling forever — added `SpinDamping` (1/s, default 1): spin halves every ~0.7 s, so flight tumble stays visible and parked pieces come to rest. Test added.
-- [x] Idle hole carves a straight column → countered by level design only (user): sliders/rotating bars refill the column; idle run now loses in block B.
+- [x] Idle hole carves a straight column → countered by level design only (user): sliders/rotating bars refill the column; idle run lost in old block B. **Re-check on current Level_01** (Walls → Hearts → StarSpin): audit suggests static walls get eaten with no input.
 - [x] Non-destructible obstacles: dark funnel + side walls in block C, balloon dies on touch, hole can't eat them (user). Debris passes through them (no debris-vs-wall collision).
 - [x] Fragment simulation: custom struct-array sim + instanced rendering, no PhysX (user, setup).
 - [x] Context files: `AGENTS.md` main, `CLAUDE.md` imports it (user, setup).

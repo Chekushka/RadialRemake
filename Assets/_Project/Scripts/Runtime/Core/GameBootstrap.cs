@@ -125,7 +125,7 @@ namespace Radial.Core
                 PlayerPrefs.Save();
             }
 
-            _hud.ShowRunOver(_score.Score, best, newBest, _levelNumber);
+            _hud.ShowRunOver(_score.Score, best, newBest, _levelNumber - _firstLevel);
             if (!_decorativeEffects)
                 return;
             _feel.AddTrauma(_feedbackSettings.TraumaOnLose);
@@ -198,7 +198,7 @@ namespace Radial.Core
                 LoadLevel(_levelNumber + 1);
 #endif
             // A fresh press after the attempt ended continues; a finger still held from the crash doesn't.
-            // Win → next level, score carries over; loss ends the run → new run from the first level.
+            // Win → next level, score carries over; loss → same level (same seed) again, its points dropped.
             if (_session.State != GameState.Playing && Pointer.current != null && Pointer.current.press.wasPressedThisFrame)
             {
                 if (_session.State == GameState.Won)
@@ -207,11 +207,7 @@ namespace Radial.Core
                 }
                 else
                 {
-                    _score.Reset();
-                    if (_levelNumber == _firstLevel)
-                        _session.Restart(); // same world: instant retry, no rebuild
-                    else
-                        LoadLevel(_firstLevel);
+                    _session.Restart(); // same world: instant retry, no rebuild
                 }
             }
 

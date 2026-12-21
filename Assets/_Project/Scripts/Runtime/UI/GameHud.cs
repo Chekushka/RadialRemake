@@ -34,8 +34,8 @@ namespace Radial.UI
         public void ShowLevelComplete(int level, int levelScore, int total) =>
             Show(string.Format(_levelCompleteFormat, level, levelScore, total));
 
-        public void ShowRunOver(int total, int best, bool newBest, int level) =>
-            Show(string.Format(newBest ? _newBestFormat : _runOverFormat, total, best, level - 1));
+        public void ShowRunOver(int total, int best, bool newBest, int levelsCleared) =>
+            Show(string.Format(newBest ? _newBestFormat : _runOverFormat, total, best, levelsCleared));
 
         public void Bind(GameSession session)
         {
