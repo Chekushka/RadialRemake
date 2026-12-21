@@ -52,7 +52,7 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 ## 4. Balloon & game loop (≈ 1 h) ✅
 | Item | Status | Notes |
 |---|---|---|
-| Balloon rises at constant speed; camera follows on Y | ✅ | `BalloonController` (rise 2.5 u/s, `Prefabs/Balloon.prefab`: sphere + basket placeholder). Camera Y = balloon + offset so balloon sits 20% from bottom (`_balloonScreenHeight`) |
+| Balloon rises at constant speed; camera follows on Y | ✅ | `BalloonController` (rise 2.5 u/s, `Prefabs/Balloon.prefab`: Poly by Google hot-air balloon model, CC-BY, see `Docs/ASSETS.md`). Camera Y = balloon + offset so balloon sits 20% from bottom (`_balloonScreenHeight`) |
 | Collision: balloon circle vs Attached + Free fragments | ✅ | `DebrisSystem.OverlapsDangerous`, brute force; balloon radius 0.4 (visual ≈0.5, forgiving) vs chip half-size. Test covers Attached/Free hit, Consumed safe |
 | `GameSession`: Lost → instant retry (reset, no scene reload); finish → Won | ✅ | Fresh tap after end restarts (finger held from the crash doesn't). Finish = `_finishY` (20) on `GameBootstrap` until §5 `LevelBuilder`. Verified in Play Mode: hole aside → Lost at wall, hole idle → Won. 2 tests |
 | Minimal HUD: progress bar, retry feedback | ✅ | `HUD` canvas: top progress bar (anchor-driven fill), TMP message "Tap to retry" / "Finish!". Balloon hides on loss (pop effect → §6). TMP Essentials imported |

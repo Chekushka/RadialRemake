@@ -26,3 +26,6 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 ## Changes after comparing with the original
 - Removed the tangential swirl force: it made pieces orbit the hole forever; the original pulls them straight in.
 - (fill during feel passes)
+
+## Credits
+- "Hot air balloon" by Poly by Google, CC-BY 3.0 (https://poly.pizza/m/8azSIUgP0ow).

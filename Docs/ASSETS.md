@@ -1,7 +1,7 @@
 # External Assets
 
 Only what can't be made in code. Everything else is procedural (see bottom).
-Licence rule: **CC0 / OFL / Unity Asset Store free (Standard EULA)** only — the project is shipped
+Licence rule: **CC0 / OFL / CC-BY (credit required, listed below) / Unity Asset Store free (Standard EULA)** only — the project is shipped
 as an archive to a third party. Record source + licence of every imported asset in the table at the end.
 
 ## Needed
@@ -31,4 +31,4 @@ the custom destruction is what's graded, and extra packages count against "no un
 
 | Asset | Source URL | Licence | Path in project |
 |---|---|---|---|
-| — | | | |
+| Hot air balloon (OBJ, 423 tris, 3 colours) by **Poly by Google** | https://poly.pizza/m/8azSIUgP0ow | CC-BY 3.0 — credit "Hot air balloon by Poly by Google" in delivery notes | `Assets/_Project/Art/Models/HotAirBalloon/` (used by `Prefabs/Balloon.prefab`) |
