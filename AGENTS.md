@@ -168,10 +168,11 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
 
 ## What's Running Right Now
 
-§0–§6 done (hands-on feel pass by user pending): `GameBootstrap` builds `Level_01` (3 block prefabs)
+§0–§7 done (hands-on feel pass + on-device profiling pending): `GameBootstrap` builds `Level_01` (3 block prefabs)
 at load, then runs balloon → camera → hole → obstacle motion → debris → collision (fragments + solids) →
 render → HUD/hole view. ≈27 s level, 1454 fragments. Spiral hole shader, balloon pop, decor toggle (V).
-Next: §7 performance on Android. See `TASKS.md`.
+Hot path allocates 0 B/frame (test-guarded); sim ≈ 0.13 ms/frame in Editor; Android dev APK builds.
+On-device profiling pending. Next: §8 generator (bonus) or §9 delivery. See `TASKS.md`.
 
 ## Gotchas
 

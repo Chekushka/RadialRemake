@@ -73,6 +73,40 @@ namespace Radial.Tests
         }
 
         [Test]
+        public void HotPath_TickCollideRender_AllocatesNothingPerFrame()
+        {
+            const int Side = 40; // 1600 chips, above one 1023-instance batch
+            var material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { enableInstancing = true };
+            var renderer = new FragmentRenderer(material, Side * Side);
+            byte mesh = renderer.RegisterMesh(Resources.GetBuiltinResource<Mesh>("Cube.fbx"));
+            DebrisSystem debris = CreateSystem(Side * Side);
+            int obstacle = debris.AddObstacle(_obstacle.transform);
+            for (int y = 0; y < Side; y++)
+            for (int x = 0; x < Side; x++)
+                debris.AddFragment(obstacle, new Vector2(x, y) * 0.22f, 0f, 0.11f, mesh);
+            debris.ObstacleBroken += _ => { };
+
+            void Frame(int i)
+            {
+                // Sweep the hole back and forth across the grid: detach, fly, consume all at once.
+                var hole = new Vector2(4.4f + 4f * Mathf.Sin(i * 0.1f), 0.05f * i);
+                debris.Tick(hole, _hole, Dt);
+                debris.OverlapsDangerous(Vector2.zero, 0.4f);
+                renderer.Render(debris);
+            }
+
+            for (int i = 0; i < 10; i++)
+                Frame(i); // warm-up: first event invocation, JIT
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 10; i < 200; i++)
+                Frame(i);
+            long allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
+
+            Object.DestroyImmediate(material);
+            Assert.That(allocated, Is.EqualTo(0), "bytes allocated over 190 frames");
+        }
+
+        [Test]
         public void ObstacleBroken_FiresOnceOnFirstDetach()
         {
             DebrisSystem debris = CreateSystem(2);

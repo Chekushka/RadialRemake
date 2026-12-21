@@ -75,12 +75,12 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 | Juice: hole pulse on consume, light camera shake, subtle audio (optional) | 🔶 | Consume pulse ✅, balloon pop burst (particles, red/white) ✅. Camera shake skipped: the hole lives in camera space, shake would move it. Audio skipped (no SFX assets yet, `Docs/ASSETS.md` #2–3) |
 | Hole look: spiral (procedural shader, no texture), spin, 2nd guide ring | ✅ | `Art/Shaders/HoleSpiral.shader` on a quad: dark core, 4 white arms, dark red rim, AA edge. Guide ring at 1.8× hole radius |
 
-## 7. Performance (≈ 0.5 h)
+## 7. Performance (≈ 0.5 h) 🔶 (on-device numbers need a phone)
 | Item | Status | Notes |
 |---|---|---|
-| Android build, Profiler during mass absorption | ❌ | Target 60 fps on budget device |
-| Zero GC alloc per frame in hot paths | ❌ | |
-| Burst/Jobs or spatial grid — only if profiling demands | ❌ | Record decision |
+| Android build, Profiler during mass absorption | 🔶 | Dev APK builds clean (IL2CPP ARM64, 43 MB, `Builds/Android/RadialRemake-dev.apk`, profiler auto-connect). No device was connected → on-device fps not measured. Editor Play Mode, §9 routine on a 456-chip wall: `Radial.Debris` avg 0.07 ms / max 0.4, `Radial.Collision` 0.02, `Radial.FragmentRender` 0.04 ms per frame. Markers are in `GameBootstrap` for the device capture |
+| Zero GC alloc per frame in hot paths | ✅ | EditMode test: 1600 chips, tick + collision + render for 190 frames = 0 bytes. Play Mode: whole `GameBootstrap.Update` = 0 B/call during absorption (remaining per-frame GC in the Profiler is Editor overhead) |
+| Burst/Jobs or spatial grid — only if profiling demands | ✅ | **Not needed** (decision): our whole sim ≈ 0.13 ms/frame in Editor Mono; even 10× slower on a budget phone stays ≈ 1–2 ms of a 16.6 ms frame. Brute-force collision 0.02 ms → no grid. Revisit only if the device capture disagrees |
 
 ## 8. Bonus: level generator (only if 1–7 solid)
 | Item | Status | Notes |

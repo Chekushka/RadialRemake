@@ -47,3 +47,6 @@ Thumbs.db
 
 # Large reference videos (shipped with the task zip, not versioned)
 /Docs/References/*.mp4
+
+# Android build temp (Gradle/CMake)
+/.utmp/

@@ -4,6 +4,7 @@ using Radial.Hole;
 using Radial.Levels;
 using Radial.Obstacles;
 using Radial.UI;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -14,6 +15,10 @@ namespace Radial.Core
     {
         private const int TargetFrameRate = 60;
         private static readonly int DecorId = Shader.PropertyToID("_RadialDecor");
+        // Named samplers so device captures show our cost apart from engine work.
+        private static readonly ProfilerMarker DebrisMarker = new("Radial.Debris");
+        private static readonly ProfilerMarker CollisionMarker = new("Radial.Collision");
+        private static readonly ProfilerMarker RenderMarker = new("Radial.FragmentRender");
 
         [SerializeField] private Camera _camera;
         [SerializeField] private HoleSettings _holeSettings;
@@ -101,17 +106,20 @@ namespace Radial.Core
             float cameraTopY = _camera.transform.position.y + HoleController.VisibleHalfExtents(_camera).y;
             foreach (ObstacleMotion motion in _motions)
                 motion.Tick(cameraTopY, dt);
-            _debris.Tick(_hole.Center, _holeSettings, dt);
+            using (DebrisMarker.Auto())
+                _debris.Tick(_hole.Center, _holeSettings, dt);
 
             if (playing)
             {
+                using ProfilerMarker.AutoScope _ = CollisionMarker.Auto();
                 if (_debris.OverlapsDangerous(_balloon.Position, _balloon.CollisionRadius) || HitsSolid())
                     _session.Lose();
                 else if (_balloon.Position.y >= _finishY)
                     _session.Win();
             }
 
-            _fragmentRenderer.Render(_debris);
+            using (RenderMarker.Auto())
+                _fragmentRenderer.Render(_debris);
             Shader.SetGlobalFloat(DecorId, _decorativeEffects ? 1f : 0f);
             _holeView.Tick(_debris.ConsumedThisFrame, _decorativeEffects, dt);
             _hud.SetProgress(Mathf.InverseLerp(_balloonStart.y, _finishY, _balloon.Position.y));
