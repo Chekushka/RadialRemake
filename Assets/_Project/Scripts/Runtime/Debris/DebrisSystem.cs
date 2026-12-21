@@ -127,6 +127,7 @@ namespace Radial.Debris
             if (speedSq > s.MaxSpeed * s.MaxSpeed)
                 f.Velocity *= s.MaxSpeed / Mathf.Sqrt(speedSq);
 
+            f.AngularVelocity *= Mathf.Exp(-s.SpinDamping * dt);
             f.Position += f.Velocity * dt;
             f.Rotation += f.AngularVelocity * dt;
         }

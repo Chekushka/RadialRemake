@@ -19,4 +19,5 @@ MonoBehaviour:
   _massJitter: 0.35
   _detachKick: 1
   _maxSpin: 360
+  _spinDamping: 1
   _consumeDuration: 0.12

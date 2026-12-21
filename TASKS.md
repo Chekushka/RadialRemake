@@ -102,7 +102,7 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 - [ ] Detach rule: pure radius (every Attached fragment inside outer radius) vs. only "exposed"
       fragments (having a free neighbour). Start with radius; revisit if bites look wrong.
 - [x] Chips orbiting the hole forever — root cause: constant tangential swirl force balanced by damping → stable orbit at r = swirl²·A/(m·damping²) (≈1.06 for light chips, > consume 0.55). Swirl removed; pull is purely central. Regression test added.
-- [ ] Parked stragglers (beyond influence radius) keep tumbling forever — damp spin too? Decide during feel pass.
+- [x] Parked stragglers kept tumbling forever — added `SpinDamping` (1/s, default 1): spin halves every ~0.7 s, so flight tumble stays visible and parked pieces come to rest. Test added.
 - [ ] Non-destructible obstacles (dark walls/funnels in the demo) — include in block C or skip?
 - [x] Fragment simulation: custom struct-array sim + instanced rendering, no PhysX (user, setup).
 - [x] Context files: `AGENTS.md` main, `CLAUDE.md` imports it (user, setup).

@@ -124,6 +124,18 @@ namespace Radial.Tests
         }
 
         [Test]
+        public void Integrate_ParkedStragglerStopsSpinning()
+        {
+            Fragment f = FreeFragment(new Vector2(_settings.InfluenceRadius + 1f, 0f), Vector2.zero);
+            f.AngularVelocity = _settings.MaxSpin;
+
+            for (int i = 0; i < 5 * 60; i++)
+                DebrisSystem.Integrate(ref f, Vector2.zero, _settings, _hole.CaptureRadius, Dt);
+
+            Assert.That(Mathf.Abs(f.AngularVelocity), Is.LessThan(5f));
+        }
+
+        [Test]
         public void Integrate_NoPullBeyondInfluenceRadius()
         {
             Fragment f = FreeFragment(new Vector2(_settings.InfluenceRadius + 1f, 0f), Vector2.zero);

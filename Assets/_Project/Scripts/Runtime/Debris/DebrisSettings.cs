@@ -23,6 +23,8 @@ namespace Radial.Debris
         [SerializeField, Min(0f)] private float _detachKick = 1f;
         [Tooltip("Max tumble speed of a free fragment, degrees/s.")]
         [SerializeField, Min(0f)] private float _maxSpin = 360f;
+        [Tooltip("Tumble damping, 1/s. Lets left-behind pieces come to rest instead of spinning forever.")]
+        [SerializeField, Min(0f)] private float _spinDamping = 1f;
 
         [Header("Consume")]
         [Tooltip("Time to shrink into the hole centre once consumed, s.")]
@@ -35,6 +37,7 @@ namespace Radial.Debris
         public float MassJitter => _massJitter;
         public float DetachKick => _detachKick;
         public float MaxSpin => _maxSpin;
+        public float SpinDamping => _spinDamping;
         public float ConsumeDuration => _consumeDuration;
     }
 }
