@@ -14,8 +14,11 @@ namespace Radial.UI
         [SerializeField] private TMP_Text _levelLabel;
         [SerializeField] private TMP_Text _score;
         [SerializeField] private TMP_Text _combo;
-        [SerializeField] private string _lostText = "Tap to retry";
-        [SerializeField] private string _wonText = "Finish!\nTap for next level";
+        [Tooltip("{0} level, {1} level score, {2} run total.")]
+        [SerializeField] private string _levelCompleteFormat = "Level {0} complete!\n<size=70%>+{1}</size>\nTotal {2}\n<size=55%>Tap for next level</size>";
+        [Tooltip("{0} run total, {1} best, {2} levels cleared.")]
+        [SerializeField] private string _runOverFormat = "Game over\n<size=70%>Score {0}</size>\n<size=55%>Best {1} · Levels cleared {2}\nTap to play again</size>";
+        [SerializeField] private string _newBestFormat = "New best!\n<size=70%>Score {0}</size>\n<size=55%>Levels cleared {2}\nTap to play again</size>";
         [Tooltip("How fast the shown score catches up with the real one, 1/s.")]
         [SerializeField, Min(0.1f)] private float _countUpSharpness = 12f;
         [SerializeField, Min(0f)] private float _scorePunch = 0.25f;
@@ -28,14 +31,18 @@ namespace Radial.UI
         private float _comboPunchAge = float.MaxValue;
         private float _messageAge;
 
+        public void ShowLevelComplete(int level, int levelScore, int total) =>
+            Show(string.Format(_levelCompleteFormat, level, levelScore, total));
+
+        public void ShowRunOver(int total, int best, bool newBest, int level) =>
+            Show(string.Format(newBest ? _newBestFormat : _runOverFormat, total, best, level - 1));
+
         public void Bind(GameSession session)
         {
-            session.Lost += () => Show(_lostText);
-            session.Won += () => Show(_wonText);
             session.Restarted += () =>
             {
+                // Score carries across levels: keep the shown value, only force a redraw.
                 _message.gameObject.SetActive(false);
-                _shownScore = 0f;
                 _shownValue = -1;
                 _shownMultiplier = 0;
             };

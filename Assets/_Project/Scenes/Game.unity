@@ -11478,7 +11478,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 1, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 300}
+  m_SizeDelta: {x: 0, y: 900}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1190236492
 GameObject:
@@ -11653,10 +11653,24 @@ MonoBehaviour:
   _levelLabel: {fileID: 775489134}
   _score: {fileID: 1190236493}
   _combo: {fileID: 1769324416}
-  _lostText: Tap to retry
-  _wonText: 'Finish!
+  _levelCompleteFormat: 'Level {0} complete!
 
-    Tap for next level'
+    <size=70%>+{1}</size>
+
+    Total
+    {2}
+
+    <size=55%>Tap for next level</size>'
+  _runOverFormat: "Game over\n<size=70%>Score {0}</size>\n<size=55%>Best {1} \xB7
+    Levels cleared {2}\nTap to play again</size>"
+  _newBestFormat: 'New best!
+
+    <size=70%>Score {0}</size>
+
+    <size=55%>Levels
+    cleared {2}
+
+    Tap to play again</size>'
   _countUpSharpness: 12
   _scorePunch: 0.25
   _comboPunch: 0.6

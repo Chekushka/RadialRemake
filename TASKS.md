@@ -66,6 +66,8 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 | Block B: rotating/moving obstacles (`Rotator` / `Mover`, activation on enter view) | ✅ | `Block_Spinners` (h 20): two rotating bars + two sliders closing the centre together. Motion = pure function of time since activation (2 u above top edge) → identical retries |
 | Block C: third block (e.g. funnels / shapes) | ✅ | `Block_Funnel` (h 20): non-destructible dark `\ /` funnel + side walls (`SolidObstacle`, kills balloon; 0.77 u clearance on the balloon path), sliced cluster, moving + static bars |
 | Level length tuned to 20–30 s | ✅ | Finish y 62, balloon from −5.3 at 2.5 u/s ≈ 27 s. 1454 fragments (>1023 batch split now used). Idle run loses at block B sliders (y≈37.6) |
+| Shaped obstacles + new blocks (user asked) | ✅ | `ObstacleShape` mask on the slicer grid: circle, ring, diamond, triangle, star, sun, heart, X, hexagon, honeycomb; seamless whole mesh = union of kept cells. 6 new blocks: Easy `Block_Hearts`, `Block_Circles`; Medium `Block_StarSpin` (rotating star + sliding hexes), `Block_RingCross` (sliding ring + counter-rotating X's); Hard `Block_Sun` (rotating sun), `Block_Hive` (honeycomb wall + spinning hexes + sliding hive). Library 12 blocks. **Level_01 now Walls → Hearts → StarSpin** (sliced wall + rotation still covered) |
+| Run score across levels (user asked) | ✅ | Score carries across levels; loss ends the run: "Game over / New best" with total, best (PlayerPrefs) and levels cleared, tap → new run from level 1. Win screen: level score + run total. Pieces eaten after the attempt ends don't count |
 
 ## 6. Feel & polish (≈ 1 h, spend leftover time here) 🔶 (hands-on pass by user left)
 | Item | Status | Notes |

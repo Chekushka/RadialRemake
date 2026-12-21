@@ -29,6 +29,7 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 | §7 Performance | Zero-alloc regression test, profiler markers, Play Mode measurements, Android dev build | Started the item; device profiling pending (no phone connected) |
 | §6 Feel pass #3 | Read game-feel skill + reference sheets, wrote GameFeel/ScoreCounter/ScorePopups/FeedbackEffects/BalloonView/SkyBackdrop + tests, built font asset, particles, eyes and sky via Unity CLI, checked with an automated hole sweep in Play Mode | Asked for it; chose parallax sky, +1 × combo scoring, Fredoka font, shake + hit-stop |
 | §6 Feel pass #4 | Wind drift + pendulum balloon with burner, clearance check, numpy SFX synth + `GameAudio`, colour batches in `FragmentRenderer`, Glow shader, trail/aura/wind streaks, Play Mode check | Asked for a realistic balloon (keep the eyes, drop the combo squash), generated sound, colour per obstacle, all four extra effects |
+| §5 Shapes + run score | Shape masks + union mesh in the slicer, 6 shape blocks + Level_01 update via Unity CLI, run score with best, previews of every block, tests | Asked for interesting shapes and total score; chose all shapes, score as a run ending on loss, Level_01 update |
 | §8 Generator | Wrote BlockLibrary, DifficultyTemplate, LevelProgression, LevelGenerator, level rebuild on win, HUD level label, tests; generated 3 more blocks and configs via Unity CLI; checked levels 1–6 in Play Mode | Started the bonus item |
 
 ## Changes after comparing with the original
@@ -43,6 +44,8 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 - Balloon drifts with the wind (±0.35 u, real collision, deterministic so retries are identical) and swings
   like a pendulum; the original's balloon flies dead straight. Clearance re-checked on levels 1–8.
 - Obstacles are coloured per wall (original: all white); sound is synthesized (original has music + SFX).
+- Obstacle shapes (hearts, stars, sun, rings, X's, hexagons, honeycomb) are voxel masks on the chip grid, so
+  their edges are stepped like the pieces they break into. Score is a run across levels; a loss ends it.
 - (fill during feel passes)
 
 ## Credits

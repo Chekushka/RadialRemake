@@ -70,6 +70,24 @@ namespace Radial.Tests
         }
 
         [Test]
+        public void Score_CarriesAcrossLevels_RewindDropsOnlyCurrentLevel()
+        {
+            var score = new ScoreCounter(_settings);
+            score.Add(5);
+            score.StartLevel(); // level 2
+            score.Add(3);
+            Assert.That(score.Score, Is.EqualTo(8));
+            Assert.That(score.LevelScore, Is.EqualTo(3));
+
+            score.RewindLevel();
+            Assert.That(score.Score, Is.EqualTo(5));
+            Assert.That(score.LevelScore, Is.EqualTo(0));
+
+            score.Reset();
+            Assert.That(score.Score, Is.EqualTo(0));
+        }
+
+        [Test]
         public void Score_MultiplierCapped()
         {
             var score = new ScoreCounter(_settings);

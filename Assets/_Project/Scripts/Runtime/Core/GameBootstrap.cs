@@ -19,6 +19,7 @@ namespace Radial.Core
         private const int TargetFrameRate = 60;
         private static readonly int DecorId = Shader.PropertyToID("_RadialDecor");
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private const string BestScoreKey = "Radial.BestScore";
         // Named samplers so device captures show our cost apart from engine work.
         private static readonly ProfilerMarker DebrisMarker = new("Radial.Debris");
         private static readonly ProfilerMarker CollisionMarker = new("Radial.Collision");
@@ -63,6 +64,7 @@ namespace Radial.Core
         private Vector3 _cameraRest;
         private float _cameraStartY;
         private float _cameraEndY;
+        private int _firstLevel;
         private readonly List<BlockDefinition> _blocks = new();
         private GameObject _levelRoot;
         private HoleInput _holeInput;
@@ -105,6 +107,7 @@ namespace Radial.Core
             _session.Won += OnWon;
             _balloonView.BurnerFired += _audio.Burner;
             _session.Restarted += ResetLevel;
+            _firstLevel = _levelNumber;
             LoadLevel(_levelNumber);
         }
 
@@ -113,6 +116,16 @@ namespace Radial.Core
         private void OnLost()
         {
             _audio.Pop();
+            int best = PlayerPrefs.GetInt(BestScoreKey, 0);
+            bool newBest = _score.Score > best;
+            if (newBest)
+            {
+                best = _score.Score;
+                PlayerPrefs.SetInt(BestScoreKey, best);
+                PlayerPrefs.Save();
+            }
+
+            _hud.ShowRunOver(_score.Score, best, newBest, _levelNumber);
             if (!_decorativeEffects)
                 return;
             _feel.AddTrauma(_feedbackSettings.TraumaOnLose);
@@ -123,6 +136,7 @@ namespace Radial.Core
         {
             _balloonView.Celebrate();
             _audio.Win();
+            _hud.ShowLevelComplete(_levelNumber, _score.LevelScore, _score.Score);
             if (_decorativeEffects)
                 _effects.Confetti(_balloon.Position + Vector2.up);
         }
@@ -169,6 +183,7 @@ namespace Radial.Core
             _sky.Build(_cameraStartY, _cameraEndY, levelNumber);
 
             _hud.SetLevel(levelNumber);
+            _score.StartLevel();
             _session.Restart();
         }
 
@@ -183,13 +198,21 @@ namespace Radial.Core
                 LoadLevel(_levelNumber + 1);
 #endif
             // A fresh press after the attempt ended continues; a finger still held from the crash doesn't.
-            // Win → next level; loss → same level (same seed, same blocks).
+            // Win → next level, score carries over; loss ends the run → new run from the first level.
             if (_session.State != GameState.Playing && Pointer.current != null && Pointer.current.press.wasPressedThisFrame)
             {
                 if (_session.State == GameState.Won)
+                {
                     LoadLevel(_levelNumber + 1);
+                }
                 else
-                    _session.Restart();
+                {
+                    _score.Reset();
+                    if (_levelNumber == _firstLevel)
+                        _session.Restart(); // same world: instant retry, no rebuild
+                    else
+                        LoadLevel(_firstLevel);
+                }
             }
 
             // World time is scaled by hit-stop; the hole and UI run on real time so control never stalls.
@@ -218,7 +241,7 @@ namespace Radial.Core
                     _session.Win();
             }
 
-            TickFeedback(dt, realDt);
+            TickFeedback(playing, dt, realDt);
 
             using (RenderMarker.Auto())
                 _fragmentRenderer.Render(_debris);
@@ -232,11 +255,12 @@ namespace Radial.Core
 #endif
         }
 
-        private void TickFeedback(float dt, float realDt)
+        private void TickFeedback(bool playing, float dt, float realDt)
         {
             int consumed = _debris.ConsumedThisFrame;
             int previousMultiplier = _score.Multiplier;
-            int points = _score.Add(consumed);
+            // Pieces still swallowed after the run ended no longer count.
+            int points = playing ? _score.Add(consumed) : 0;
             _score.Tick(dt);
             Color comboColor = _feedbackSettings.MultiplierColor(_score.Multiplier);
             Vector2 cameraPosition = _camera.transform.position;
@@ -299,7 +323,7 @@ namespace Radial.Core
             _fragmentRenderer.Clear();
             _feel.Reset();
             Time.timeScale = 1f;
-            _score.Reset();
+            _score.RewindLevel();
             _popups.Clear();
             _effects.Clear();
             _balloonView.ResetView();

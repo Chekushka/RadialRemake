@@ -85,7 +85,7 @@ Plain MonoBehaviours + plain C# classes, one composition root. Keep it flat and 
 | `LevelBuilder` | static class | Instantiates block prefabs from a `LevelDefinition` stacked along Y (prefab pivot = block bottom centre); returns finish Y. |
 | `LevelProgression` | ScriptableObject | Level N → blocks: static `LevelDefinition`s first, then `LevelGenerator` (seed = N). |
 | `LevelGenerator` (bonus) | static class | Seeded: template → difficulty slots → random block of that category from `BlockLibrary`; repeats templates to the block count. |
-| `WallSlicer` | Editor tool | **Slice** button on `FragmentedObstacle`: X×Y grid of equal unbeveled boxes keeping full thickness; meshes saved to `Art/Meshes`, dedup by size. |
+| `WallSlicer` | Editor tool | **Slice** button on `FragmentedObstacle`: X×Y grid of equal unbeveled boxes keeping full thickness, masked by `ObstacleShape` (circle, ring, diamond, triangle, star, sun, heart, X, hexagon, honeycomb); whole mesh = union of kept cells (outer faces only); meshes saved to `Art/Meshes`, dedup by shape + size. |
 
 **Update order** (single `Update` in `GameBootstrap`, explicit, no per-object `Update` chains):
 input → hole → obstacle motion → debris (detach, simulate, consume) → balloon collision → feedback
@@ -94,7 +94,7 @@ hole, HUD and popups use real time so control never stalls.
 
 **Rules:**
 - Level change (win → next) destroys the `Level N` root and rebuilds; `DebrisSystem`/`FragmentRenderer` are
-  recreated with that level's exact capacity. Retry after a loss never rebuilds.
+  recreated with that level's exact capacity. Score is a run: it carries across levels (`ScoreCounter.StartLevel`), a loss ends the run (best score in PlayerPrefs) and the next tap starts a new run from the first level — on level 1 that is an instant restart without rebuild.
 - Systems talk via direct references set in `GameBootstrap` + C# events on `GameSession`
   (`Lost`, `Won`, `Restarted`). No static singletons, no `FindObjectOfType` at runtime.
 - Tuning values live in ScriptableObjects (`HoleSettings`, `DebrisSettings`), never hard-coded.
@@ -186,7 +186,7 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
 `LevelProgression` (static `Level_01`, then generated from 6 blocks × 2 templates), then runs balloon →
 camera → hole → obstacle motion → debris → collision (fragments + solids) → feedback → render → sky/HUD.
 Feel pass #3 added score/combo/popups, shake + hit-stop, particles, living balloon with eyes, 3D parallax
-sky, Fredoka font; then realistic balloon (wind drift + pendulum + burner), synthesized SFX, per-obstacle colours, hole trail, combo aura, wind streaks. Win → tap → next level; loss → tap → same level. Hot path 0 B/frame. Dev keys: R retry,
+sky, Fredoka font; then realistic balloon (wind drift + pendulum + burner), synthesized SFX, per-obstacle colours, hole trail, combo aura, wind streaks. Shape blocks (hearts, circles, star, ring + X, sun, hive) in a 12-block library; Level_01 = walls → hearts → spinning star. Win → tap → next level (score carries); loss → run over (total + best) → tap → level 1. Hot path 0 B/frame. Dev keys: R retry,
 N next level, V decor toggle (also turns off shake, hit-stop and particles). Next: §9 delivery (video, archive, notes). See `TASKS.md`.
 
 ## Gotchas

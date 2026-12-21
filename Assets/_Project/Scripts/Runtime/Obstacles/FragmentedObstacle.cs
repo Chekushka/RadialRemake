@@ -10,6 +10,8 @@ namespace Radial.Obstacles
         [Header("Slicing (edit, then press Slice)")]
         [SerializeField] private Vector3 _size = new(6.6f, 2.64f, 0.6f);
         [SerializeField, Min(0.02f)] private float _targetCellSize = 0.22f;
+        [Tooltip("Cells outside the shape are dropped; the shape fills the Size box.")]
+        [SerializeField] private ObstacleShape _shape = ObstacleShape.Rectangle;
 
         [Header("Baked")]
         [SerializeField] private MeshRenderer _wholeRenderer;
@@ -19,6 +21,7 @@ namespace Radial.Obstacles
 
         public Vector3 Size => _size;
         public float TargetCellSize => _targetCellSize;
+        public ObstacleShape Shape => _shape;
         public int FragmentCount => _fragmentPositions.Length;
 
         // Whole mesh and pieces share the material, so the swap on first bite doesn't pop.

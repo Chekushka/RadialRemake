@@ -2,16 +2,18 @@ using UnityEngine;
 
 namespace Radial.Feel
 {
-    // +1 per eaten piece times the combo multiplier; the combo grows every FragmentsPerStep
-    // pieces eaten without a pause longer than ComboGap.
+    // Run score: +1 per eaten piece times the combo multiplier, carried across levels until the run ends.
+    // The combo grows every FragmentsPerStep pieces eaten without a pause longer than ComboGap.
     public sealed class ScoreCounter
     {
         private readonly FeedbackSettings _settings;
         private float _sinceLastEat;
+        private int _levelStart;
 
         public ScoreCounter(FeedbackSettings settings) => _settings = settings;
 
         public int Score { get; private set; }
+        public int LevelScore => Score - _levelStart;
         public int Combo { get; private set; }
         public int Multiplier { get; private set; } = 1;
 
@@ -32,15 +34,33 @@ namespace Radial.Feel
         {
             _sinceLastEat += deltaTime;
             if (_sinceLastEat > _settings.ComboGap)
-            {
-                Combo = 0;
-                Multiplier = 1;
-            }
+                ResetCombo();
         }
 
+        // A new level keeps the run total; LevelScore counts from here.
+        public void StartLevel()
+        {
+            _levelStart = Score;
+            ResetCombo();
+        }
+
+        // Replaying the same level drops whatever it had earned.
+        public void RewindLevel()
+        {
+            Score = _levelStart;
+            ResetCombo();
+        }
+
+        // New run.
         public void Reset()
         {
-            Score = Combo = 0;
+            Score = _levelStart = 0;
+            ResetCombo();
+        }
+
+        private void ResetCombo()
+        {
+            Combo = 0;
             Multiplier = 1;
             _sinceLastEat = 0f;
         }
