@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29c5295cfc40040419f75626350ceef5, type: 3}
+  m_Name: Level_01
+  m_EditorClassIdentifier: Radial.Runtime::Radial.Levels.LevelDefinition
+  _startY: 4
+  _blocks:
+  - {fileID: 11400000, guid: f7b20c6d907b4044da613e18b3bb56df, type: 2}
+  - {fileID: 11400000, guid: 7842f05520d9100419e3d3ab9d823f26, type: 2}
+  - {fileID: 11400000, guid: 14ef59a1ba742d34d96227755398113c, type: 2}

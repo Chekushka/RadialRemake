@@ -1,6 +1,7 @@
 using Radial.Balloon;
 using Radial.Debris;
 using Radial.Hole;
+using Radial.Levels;
 using Radial.Obstacles;
 using Radial.UI;
 using UnityEngine;
@@ -22,13 +23,14 @@ namespace Radial.Core
         [Header("Balloon")]
         [SerializeField] private BalloonController _balloon;
         [SerializeField, Range(0.05f, 0.5f)] private float _balloonScreenHeight = 0.2f;
-        // shortcut: finish is a fixed height until LevelBuilder (§5) provides the level length
-        [SerializeField] private float _finishY = 20f;
+
+        [Header("Level")]
+        [SerializeField] private LevelDefinition _level;
+        [SerializeField] private Transform _levelRoot;
 
         [Header("Debris")]
         [SerializeField] private DebrisSettings _debrisSettings;
         [SerializeField] private Material _fragmentMaterial;
-        [SerializeField] private FragmentedObstacle[] _obstacles;
 
         [Header("UI")]
         [SerializeField] private GameHud _hud;
@@ -37,6 +39,10 @@ namespace Radial.Core
         private HoleInput _holeInput;
         private DebrisSystem _debris;
         private FragmentRenderer _fragmentRenderer;
+        private FragmentedObstacle[] _obstacles;
+        private ObstacleMotion[] _motions;
+        private SolidObstacle[] _solids;
+        private float _finishY;
         private Vector2 _balloonStart;
         private float _cameraAboveBalloon;
 
@@ -46,6 +52,11 @@ namespace Radial.Core
             _holeInput = new HoleInput();
             _hole.Init(_holeSettings, _camera);
             _holeView.Apply(_holeSettings);
+
+            _finishY = LevelBuilder.Build(_level, _levelRoot);
+            _obstacles = _levelRoot.GetComponentsInChildren<FragmentedObstacle>();
+            _motions = _levelRoot.GetComponentsInChildren<ObstacleMotion>();
+            _solids = _levelRoot.GetComponentsInChildren<SolidObstacle>();
 
             int capacity = 0;
             foreach (FragmentedObstacle obstacle in _obstacles)
@@ -82,11 +93,14 @@ namespace Radial.Core
                 _balloon.Tick(dt);
             FollowBalloon();
             _hole.Tick(playing ? drag : Vector2.zero, dt);
+            float cameraTopY = _camera.transform.position.y + HoleController.VisibleHalfExtents(_camera).y;
+            foreach (ObstacleMotion motion in _motions)
+                motion.Tick(cameraTopY, dt);
             _debris.Tick(_hole.Center, _holeSettings, dt);
 
             if (playing)
             {
-                if (_debris.OverlapsDangerous(_balloon.Position, _balloon.CollisionRadius))
+                if (_debris.OverlapsDangerous(_balloon.Position, _balloon.CollisionRadius) || HitsSolid())
                     _session.Lose();
                 else if (_balloon.Position.y >= _finishY)
                     _session.Win();
@@ -98,6 +112,14 @@ namespace Radial.Core
             // Live-tune radii in Play Mode; settings asset edits don't notify the view.
             _holeView.Apply(_holeSettings);
 #endif
+        }
+
+        private bool HitsSolid()
+        {
+            foreach (SolidObstacle solid in _solids)
+                if (solid.Overlaps(_balloon.Position, _balloon.CollisionRadius))
+                    return true;
+            return false;
         }
 
         private void FollowBalloon()
@@ -112,6 +134,8 @@ namespace Radial.Core
             _balloon.ResetTo(_balloonStart);
             FollowBalloon(); // hole lives in camera space, so the camera must be placed first
             _hole.ResetTo(_holeStartOffset);
+            foreach (ObstacleMotion motion in _motions)
+                motion.ResetMotion(); // before Register, so attached pieces start from the initial pose
             _debris.Clear();
             _fragmentRenderer.Clear();
             // Registration order defines obstacle indices used by ObstacleBroken.

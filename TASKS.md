@@ -57,15 +57,15 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 | `GameSession`: Lost → instant retry (reset, no scene reload); finish → Won | ✅ | Fresh tap after end restarts (finger held from the crash doesn't). Finish = `_finishY` (20) on `GameBootstrap` until §5 `LevelBuilder`. Verified in Play Mode: hole aside → Lost at wall, hole idle → Won. 2 tests |
 | Minimal HUD: progress bar, retry feedback | ✅ | `HUD` canvas: top progress bar (anchor-driven fill), TMP message "Tap to retry" / "Finish!". Balloon hides on loss (pop effect → §6). TMP Essentials imported |
 
-## 5. Level content (≈ 1 h)
+## 5. Level content (≈ 1 h) ✅
 | Item | Status | Notes |
 |---|---|---|
-| `BlockDefinition` (prefab + height + difficulty category) + block library SO | ❌ | Config must be easy for AI to edit |
-| `LevelDefinition` (ordered block list) + `LevelBuilder` | ❌ | |
-| Block A: sliced wall (the required volumetric obstacle) | ❌ | |
-| Block B: rotating/moving obstacles (`Rotator` / `Mover`, activation on enter view) | ❌ | Spec: ≥1 block with motion |
-| Block C: third block (e.g. funnels / shapes) | ❌ | |
-| Level length tuned to 20–30 s | ❌ | |
+| `BlockDefinition` (prefab + height + difficulty category) + block library SO | 🔶 | `BlockDefinition` SOs in `Configs/Blocks/`. Block library SO deferred to §8 (only the generator needs it) |
+| `LevelDefinition` (ordered block list) + `LevelBuilder` | ✅ | `Configs/Levels/Level_01` (start y 4, blocks A→B→C). `LevelBuilder.Build` stacks prefabs under `Level` root once at load; finish = top of last block. Restart resets motions in place, no rebuild |
+| Block A: sliced wall (the required volumetric obstacle) | ✅ | `Block_Walls` (h 18): full-width wall 8.36×2.64 + two off-centre walls |
+| Block B: rotating/moving obstacles (`Rotator` / `Mover`, activation on enter view) | ✅ | `Block_Spinners` (h 20): two rotating bars + two sliders closing the centre together. Motion = pure function of time since activation (2 u above top edge) → identical retries |
+| Block C: third block (e.g. funnels / shapes) | ✅ | `Block_Funnel` (h 20): non-destructible dark `\ /` funnel + side walls (`SolidObstacle`, kills balloon; 0.77 u clearance on the balloon path), sliced cluster, moving + static bars |
+| Level length tuned to 20–30 s | ✅ | Finish y 62, balloon from −5.3 at 2.5 u/s ≈ 27 s. 1454 fragments (>1023 batch split now used). Idle run loses at block B sliders (y≈37.6) |
 
 ## 6. Feel & polish (≈ 1 h, spend leftover time here)
 | Item | Status | Notes |
@@ -103,8 +103,8 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
       fragments (having a free neighbour). Start with radius; revisit if bites look wrong.
 - [x] Chips orbiting the hole forever — root cause: constant tangential swirl force balanced by damping → stable orbit at r = swirl²·A/(m·damping²) (≈1.06 for light chips, > consume 0.55). Swirl removed; pull is purely central. Regression test added.
 - [x] Parked stragglers kept tumbling forever — added `SpinDamping` (1/s, default 1): spin halves every ~0.7 s, so flight tumble stays visible and parked pieces come to rest. Test added.
-- [ ] Idle hole (camera space) carves a straight column, so a balloon-wide gap through centred walls needs no input. §5 blocks must defeat this (moving/rotating obstacles, offset walls, non-destructible guides).
-- [ ] Non-destructible obstacles (dark walls/funnels in the demo) — include in block C or skip?
+- [x] Idle hole carves a straight column → countered by level design only (user): sliders/rotating bars refill the column; idle run now loses in block B.
+- [x] Non-destructible obstacles: dark funnel + side walls in block C, balloon dies on touch, hole can't eat them (user). Debris passes through them (no debris-vs-wall collision).
 - [x] Fragment simulation: custom struct-array sim + instanced rendering, no PhysX (user, setup).
 - [x] Context files: `AGENTS.md` main, `CLAUDE.md` imports it (user, setup).
 - [x] Unity version: 6000.3.31f1 = latest 6.3 LTS at setup time (2026-12-21).
