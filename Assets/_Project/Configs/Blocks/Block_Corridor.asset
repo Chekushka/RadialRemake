@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14c6db8498fd8544296b8539587b0737, type: 3}
+  m_Name: Block_Corridor
+  m_EditorClassIdentifier: Radial.Runtime::Radial.Levels.BlockDefinition
+  _prefab: {fileID: 884027209274554535, guid: 113957821693fc74fbc05aad90116a9e, type: 3}
+  _height: 20
+  _difficulty: 2

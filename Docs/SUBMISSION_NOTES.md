@@ -14,6 +14,7 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 | 2026-12-21 | §5 Level content | | |
 | 2026-12-21 | §6 Feel & polish | | |
 | 2026-12-21 | §7 Performance | | |
+| 2026-12-21 | §8 Level generator (bonus) | | |
 
 ## AI delegation
 | Area | AI did | Human decided / reviewed |
@@ -26,6 +27,7 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 | §5 Level content | Wrote BlockDefinition/LevelDefinition/LevelBuilder, Rotator/Mover, SolidObstacle + tests; generated 3 block prefabs and Level_01 via Unity CLI; checked idle run and funnel clearance | Block C = sliced bars + non-destructible dark funnel; counter the idle hole by level design only |
 | §6 Feel & polish | Wrote spiral shader, guide ring, consume pulse, balloon pop, decor toggle; scripted the §9 routine in Play Mode and compared frames with the demo | Started the item; hands-on feel pass pending |
 | §7 Performance | Zero-alloc regression test, profiler markers, Play Mode measurements, Android dev build | Started the item; device profiling pending (no phone connected) |
+| §8 Generator | Wrote BlockLibrary, DifficultyTemplate, LevelProgression, LevelGenerator, level rebuild on win, HUD level label, tests; generated 3 more blocks and configs via Unity CLI; checked levels 1–6 in Play Mode | Started the bonus item |
 
 ## Changes after comparing with the original
 - Removed the tangential swirl force: it made pieces orbit the hole forever; the original pulls them straight in.

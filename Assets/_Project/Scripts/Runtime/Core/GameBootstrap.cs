@@ -3,6 +3,7 @@ using Radial.Debris;
 using Radial.Hole;
 using Radial.Levels;
 using Radial.Obstacles;
+using System.Collections.Generic;
 using Radial.UI;
 using Unity.Profiling;
 using UnityEngine;
@@ -31,8 +32,9 @@ namespace Radial.Core
         [SerializeField, Range(0.05f, 0.5f)] private float _balloonScreenHeight = 0.2f;
 
         [Header("Level")]
-        [SerializeField] private LevelDefinition _level;
-        [SerializeField] private Transform _levelRoot;
+        [SerializeField] private LevelProgression _progression;
+        [Tooltip("1-based; static levels first, then generated (seed = level number). N skips ahead in dev builds.")]
+        [SerializeField, Min(1)] private int _levelNumber = 1;
 
         [Header("Debris")]
         [SerializeField] private DebrisSettings _debrisSettings;
@@ -44,6 +46,8 @@ namespace Radial.Core
         [SerializeField] private bool _decorativeEffects = true;
 
         private readonly GameSession _session = new();
+        private readonly List<BlockDefinition> _blocks = new();
+        private GameObject _levelRoot;
         private HoleInput _holeInput;
         private DebrisSystem _debris;
         private FragmentRenderer _fragmentRenderer;
@@ -61,7 +65,26 @@ namespace Radial.Core
             _hole.Init(_holeSettings, _camera);
             _holeView.Apply(_holeSettings);
 
-            _finishY = LevelBuilder.Build(_level, _levelRoot);
+            _balloonStart = _balloon.Position;
+            float halfHeight = HoleController.VisibleHalfExtents(_camera).y;
+            _cameraAboveBalloon = halfHeight * (1f - 2f * _balloonScreenHeight);
+
+            _hud.Bind(_session);
+            _session.Lost += _balloon.Pop;
+            _session.Restarted += ResetLevel;
+            LoadLevel(_levelNumber);
+        }
+
+        // Rebuilds the world for a level; debris arrays are sized to its fragment count here, never during play.
+        private void LoadLevel(int levelNumber)
+        {
+            _levelNumber = levelNumber;
+            if (_levelRoot != null)
+                Destroy(_levelRoot);
+            _levelRoot = new GameObject($"Level {levelNumber}");
+
+            float startY = _progression.GetBlocks(levelNumber, _blocks);
+            _finishY = LevelBuilder.Build(_blocks, startY, _levelRoot.transform);
             _obstacles = _levelRoot.GetComponentsInChildren<FragmentedObstacle>();
             _motions = _levelRoot.GetComponentsInChildren<ObstacleMotion>();
             _solids = _levelRoot.GetComponentsInChildren<SolidObstacle>();
@@ -73,13 +96,7 @@ namespace Radial.Core
             _debris.ObstacleBroken += index => _obstacles[index].SetBroken(true);
             _fragmentRenderer = new FragmentRenderer(_fragmentMaterial, capacity);
 
-            _balloonStart = _balloon.Position;
-            float halfHeight = HoleController.VisibleHalfExtents(_camera).y;
-            _cameraAboveBalloon = halfHeight * (1f - 2f * _balloonScreenHeight);
-
-            _hud.Bind(_session);
-            _session.Lost += _balloon.Pop;
-            _session.Restarted += ResetLevel;
+            _hud.SetLevel(levelNumber);
             _session.Restart();
         }
 
@@ -90,10 +107,18 @@ namespace Radial.Core
                 _session.Restart();
             if (Keyboard.current != null && Keyboard.current.vKey.wasPressedThisFrame)
                 _decorativeEffects = !_decorativeEffects;
+            if (Keyboard.current != null && Keyboard.current.nKey.wasPressedThisFrame)
+                LoadLevel(_levelNumber + 1);
 #endif
-            // A fresh press after the attempt ended restarts; a finger still held from the crash doesn't.
+            // A fresh press after the attempt ended continues; a finger still held from the crash doesn't.
+            // Win → next level; loss → same level (same seed, same blocks).
             if (_session.State != GameState.Playing && Pointer.current != null && Pointer.current.press.wasPressedThisFrame)
-                _session.Restart();
+            {
+                if (_session.State == GameState.Won)
+                    LoadLevel(_levelNumber + 1);
+                else
+                    _session.Restart();
+            }
 
             float dt = Time.deltaTime;
             bool playing = _session.State == GameState.Playing;

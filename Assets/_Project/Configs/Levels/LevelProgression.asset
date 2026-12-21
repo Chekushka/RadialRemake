@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d2c0156509f0db4ba69bb8e4193758a, type: 3}
+  m_Name: LevelProgression
+  m_EditorClassIdentifier: Radial.Runtime::Radial.Levels.LevelProgression
+  _staticLevels:
+  - {fileID: 11400000, guid: 28b900ce755fa7342926fcf441f949d1, type: 2}
+  _library: {fileID: 11400000, guid: 6e2f63c565671274eba67bb576992bd6, type: 2}
+  _templates:
+  - {fileID: 11400000, guid: ae455e106d5a025478b732a90d90345c, type: 2}
+  - {fileID: 11400000, guid: 5e826ae0ca9cc924888115f0d8344ef5, type: 2}
+  _generatedBlockCount: 3
+  _generatedStartY: 4

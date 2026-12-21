@@ -60,8 +60,8 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 ## 5. Level content (≈ 1 h) ✅
 | Item | Status | Notes |
 |---|---|---|
-| `BlockDefinition` (prefab + height + difficulty category) + block library SO | 🔶 | `BlockDefinition` SOs in `Configs/Blocks/`. Block library SO deferred to §8 (only the generator needs it) |
-| `LevelDefinition` (ordered block list) + `LevelBuilder` | ✅ | `Configs/Levels/Level_01` (start y 4, blocks A→B→C). `LevelBuilder.Build` stacks prefabs under `Level` root once at load; finish = top of last block. Restart resets motions in place, no rebuild |
+| `BlockDefinition` (prefab + height + difficulty category) + block library SO | ✅ | `BlockDefinition` SOs + `BlockLibrary` in `Configs/Blocks/` (library added in §8) |
+| `LevelDefinition` (ordered block list) + `LevelBuilder` | ✅ | `Configs/Levels/Level_01` (start y 4, blocks A→B→C). `LevelBuilder.Build` stacks prefabs under a runtime `Level N` root; finish = top of last block. Retry resets motions in place, no rebuild |
 | Block A: sliced wall (the required volumetric obstacle) | ✅ | `Block_Walls` (h 18): full-width wall 8.36×2.64 + two off-centre walls |
 | Block B: rotating/moving obstacles (`Rotator` / `Mover`, activation on enter view) | ✅ | `Block_Spinners` (h 20): two rotating bars + two sliders closing the centre together. Motion = pure function of time since activation (2 u above top edge) → identical retries |
 | Block C: third block (e.g. funnels / shapes) | ✅ | `Block_Funnel` (h 20): non-destructible dark `\ /` funnel + side walls (`SolidObstacle`, kills balloon; 0.77 u clearance on the balloon path), sliced cluster, moving + static bars |
@@ -82,12 +82,12 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 | Zero GC alloc per frame in hot paths | ✅ | EditMode test: 1600 chips, tick + collision + render for 190 frames = 0 bytes. Play Mode: whole `GameBootstrap.Update` = 0 B/call during absorption (remaining per-frame GC in the Profiler is Editor overhead) |
 | Burst/Jobs or spatial grid — only if profiling demands | ✅ | **Not needed** (decision): our whole sim ≈ 0.13 ms/frame in Editor Mono; even 10× slower on a budget phone stays ≈ 1–2 ms of a 16.6 ms frame. Brute-force collision 0.02 ms → no grid. Revisit only if the device capture disagrees |
 
-## 8. Bonus: level generator (only if 1–7 solid)
+## 8. Bonus: level generator ✅
 | Item | Status | Notes |
 |---|---|---|
-| `DifficultyTemplate` SO ×2 (e.g. Easy→Medium→Easy) | ❌ | |
-| `LevelGenerator` seeded by level number; static levels first, then generated | ❌ | Same seed after loss; next seed after win |
-| EditMode test: same seed → same block sequence | ❌ | |
+| `DifficultyTemplate` SO ×2 (e.g. Easy→Medium→Easy) | ✅ | `Configs/Templates/EasyMediumEasy`, `MediumHardMedium` |
+| `LevelGenerator` seeded by level number; static levels first, then generated | ✅ | `Configs/Levels/LevelProgression`: static `Level_01`, then generated (seed = level number, 3 blocks). Win + tap → next level (world rebuilt, debris arrays resized at load only); loss + tap → same level. HUD shows "Level N"; **N** skips a level in dev builds. Block library = 6 blocks (2 per difficulty: + `Block_Pillars`, `Block_Cross`, `Block_Corridor`). Generated levels 56–62 u ≈ 24–27 s |
+| EditMode test: same seed → same block sequence | ✅ | + slots follow template difficulty, other seeds differ, static levels come first (30 tests total) |
 
 ## 9. Delivery
 | Item | Status | Notes |

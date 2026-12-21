@@ -76,13 +76,16 @@ Plain MonoBehaviours + plain C# classes, one composition root. Keep it flat and 
 | `BalloonController` | MonoBehaviour | Constant rise, collision radius, pop. `GameBootstrap` checks `DebrisSystem.OverlapsDangerous` → `GameSession.Lose()`. (Not `Balloon`: clashes with namespace `Radial.Balloon`.) |
 | `GameHud` | MonoBehaviour | Progress bar + end message; subscribes to `GameSession` events. |
 | `LevelBuilder` | static class | Instantiates block prefabs from a `LevelDefinition` stacked along Y (prefab pivot = block bottom centre); returns finish Y. |
-| `LevelGenerator` (bonus) | C# class | Seeded: template → difficulty slots → random block per category. |
+| `LevelProgression` | ScriptableObject | Level N → blocks: static `LevelDefinition`s first, then `LevelGenerator` (seed = N). |
+| `LevelGenerator` (bonus) | static class | Seeded: template → difficulty slots → random block of that category from `BlockLibrary`; repeats templates to the block count. |
 | `WallSlicer` | Editor tool | **Slice** button on `FragmentedObstacle`: X×Y grid of equal unbeveled boxes keeping full thickness; meshes saved to `Art/Meshes`, dedup by size. |
 
 **Update order** (single `Update` in `GameBootstrap`, explicit, no per-object `Update` chains):
 input → hole → obstacle motion → debris (detach, simulate, consume) → balloon collision → render.
 
 **Rules:**
+- Level change (win → next) destroys the `Level N` root and rebuilds; `DebrisSystem`/`FragmentRenderer` are
+  recreated with that level's exact capacity. Retry after a loss never rebuilds.
 - Systems talk via direct references set in `GameBootstrap` + C# events on `GameSession`
   (`Lost`, `Won`, `Restarted`). No static singletons, no `FindObjectOfType` at runtime.
 - Tuning values live in ScriptableObjects (`HoleSettings`, `DebrisSettings`), never hard-coded.
@@ -168,11 +171,11 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
 
 ## What's Running Right Now
 
-§0–§7 done (hands-on feel pass + on-device profiling pending): `GameBootstrap` builds `Level_01` (3 block prefabs)
-at load, then runs balloon → camera → hole → obstacle motion → debris → collision (fragments + solids) →
-render → HUD/hole view. ≈27 s level, 1454 fragments. Spiral hole shader, balloon pop, decor toggle (V).
-Hot path allocates 0 B/frame (test-guarded); sim ≈ 0.13 ms/frame in Editor; Android dev APK builds.
-On-device profiling pending. Next: §8 generator (bonus) or §9 delivery. See `TASKS.md`.
+§0–§8 done (hands-on feel pass + on-device profiling pending): `GameBootstrap` loads level N from
+`LevelProgression` (static `Level_01`, then generated from 6 blocks × 2 templates), then runs balloon →
+camera → hole → obstacle motion → debris → collision (fragments + solids) → render → HUD/hole view.
+Win → tap → next level; loss → tap → same level. Hot path 0 B/frame. Dev keys: R retry, N next level,
+V decor toggle. Next: §9 delivery (video, archive, notes). See `TASKS.md`.
 
 ## Gotchas
 
