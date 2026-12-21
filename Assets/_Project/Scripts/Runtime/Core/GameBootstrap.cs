@@ -18,6 +18,7 @@ namespace Radial.Core
     {
         private const int TargetFrameRate = 60;
         private static readonly int DecorId = Shader.PropertyToID("_RadialDecor");
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         // Named samplers so device captures show our cost apart from engine work.
         private static readonly ProfilerMarker DebrisMarker = new("Radial.Debris");
         private static readonly ProfilerMarker CollisionMarker = new("Radial.Collision");
@@ -53,10 +54,12 @@ namespace Radial.Core
         [SerializeField] private ScorePopups _popups;
         [SerializeField] private BalloonView _balloonView;
         [SerializeField] private SkyBackdrop _sky;
+        [SerializeField] private GameAudio _audio;
 
         private readonly GameSession _session = new();
         private GameFeel _feel;
         private ScoreCounter _score;
+        private Material[] _obstacleMaterials;
         private Vector3 _cameraRest;
         private float _cameraStartY;
         private float _cameraEndY;
@@ -84,6 +87,14 @@ namespace Radial.Core
             float halfHeight = HoleController.VisibleHalfExtents(_camera).y;
             _cameraAboveBalloon = halfHeight * (1f - 2f * _balloonScreenHeight);
 
+            // One material per palette colour, shared by whole meshes and their pieces (keeps batches few).
+            _obstacleMaterials = new Material[Mathf.Max(1, _debrisSettings.ObstacleColors.Length)];
+            for (int i = 0; i < _obstacleMaterials.Length; i++)
+            {
+                _obstacleMaterials[i] = new Material(_fragmentMaterial) { name = $"Obstacle {i}" };
+                _obstacleMaterials[i].SetColor(BaseColorId, _debrisSettings.ObstacleColor(i));
+            }
+
             _feel = new GameFeel(_feedbackSettings);
             _score = new ScoreCounter(_feedbackSettings);
             _popups.Init(_feedbackSettings);
@@ -92,6 +103,7 @@ namespace Radial.Core
             _session.Lost += _balloon.Pop;
             _session.Lost += OnLost;
             _session.Won += OnWon;
+            _balloonView.BurnerFired += _audio.Burner;
             _session.Restarted += ResetLevel;
             LoadLevel(_levelNumber);
         }
@@ -100,6 +112,7 @@ namespace Radial.Core
 
         private void OnLost()
         {
+            _audio.Pop();
             if (!_decorativeEffects)
                 return;
             _feel.AddTrauma(_feedbackSettings.TraumaOnLose);
@@ -109,6 +122,7 @@ namespace Radial.Core
         private void OnWon()
         {
             _balloonView.Celebrate();
+            _audio.Win();
             if (_decorativeEffects)
                 _effects.Confetti(_balloon.Position + Vector2.up);
         }
@@ -116,14 +130,16 @@ namespace Radial.Core
         private void OnObstacleBroken(int index)
         {
             _obstacles[index].SetBroken(true);
+            _audio.Break();
             if (_decorativeEffects)
                 _feel.AddTrauma(_feedbackSettings.TraumaOnBreak);
         }
 
-        private void OnFragmentDetached(Vector2 position, Vector2 velocity)
+        private void OnFragmentDetached(Vector2 position, Vector2 velocity, int obstacle)
         {
+            _audio.Detach();
             if (_decorativeEffects)
-                _effects.Dust(position, velocity);
+                _effects.Dust(position, velocity, _debrisSettings.ObstacleColor(obstacle));
         }
 
         // Rebuilds the world for a level; debris arrays are sized to its fragment count here, never during play.
@@ -146,7 +162,7 @@ namespace Radial.Core
             _debris = new DebrisSystem(_debrisSettings, capacity);
             _debris.ObstacleBroken += OnObstacleBroken;
             _debris.Detached += OnFragmentDetached;
-            _fragmentRenderer = new FragmentRenderer(_fragmentMaterial, capacity);
+            _fragmentRenderer = new FragmentRenderer(capacity);
 
             _cameraStartY = _balloonStart.y + _cameraAboveBalloon;
             _cameraEndY = _finishY + _cameraAboveBalloon;
@@ -227,7 +243,12 @@ namespace Radial.Core
 
             _popups.Add(points, _score.Multiplier, _hole.Center - cameraPosition);
             if (_score.Multiplier > previousMultiplier)
+            {
                 _balloonView.Cheer();
+                _audio.Combo(_score.Multiplier);
+            }
+
+            _audio.Eat(consumed, _score.Multiplier);
             if (_decorativeEffects && consumed > 0)
             {
                 _feel.OnConsumed(consumed);
@@ -236,7 +257,9 @@ namespace Radial.Core
 
             bool hasThreat = _debris.NearestDangerous(_balloon.Position, _balloonView.AlertRadius, out Vector2 threat);
             _balloonView.Tick(_balloon.Velocity.x, hasThreat, threat, _hole.Center - _balloon.Position, dt);
-            _holeView.Tick(consumed, _decorativeEffects, comboColor, realDt);
+            float comboLevel = Mathf.InverseLerp(1f, _feedbackSettings.MaxMultiplier, _score.Multiplier);
+            _holeView.Tick(consumed, _decorativeEffects, comboColor, comboLevel, realDt);
+            _effects.SetWind(_balloon.Velocity.x);
 
             _feel.Tick(realDt);
             Time.timeScale = _feel.TimeScale;
@@ -269,6 +292,7 @@ namespace Radial.Core
             _balloon.ResetTo(_balloonStart);
             FollowBalloon(); // hole lives in camera space, so the camera must be placed first
             _hole.ResetTo(_holeStartOffset);
+            _holeView.ClearTrail();
             foreach (ObstacleMotion motion in _motions)
                 motion.ResetMotion(); // before Register, so attached pieces start from the initial pose
             _debris.Clear();
@@ -282,7 +306,7 @@ namespace Radial.Core
             // Registration order defines obstacle indices used by ObstacleBroken.
             for (int i = 0; i < _obstacles.Length; i++)
             {
-                int index = _obstacles[i].Register(_debris, _fragmentRenderer);
+                int index = _obstacles[i].Register(_debris, _fragmentRenderer, _obstacleMaterials[i % _obstacleMaterials.Length]);
                 Debug.Assert(index == i, "Obstacle index mismatch.");
             }
         }

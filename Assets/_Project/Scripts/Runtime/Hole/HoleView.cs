@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Radial.Hole
 {
-    // Spiral disc (procedural shader on a quad) + capture ring + inner guide ring.
+    // Spiral disc (procedural shader on a quad) + capture ring + inner guide ring + combo aura + motion trail.
     public sealed class HoleView : MonoBehaviour
     {
         private const float RingDepthOffset = -0.01f;
@@ -23,10 +23,23 @@ namespace Radial.Hole
         [Tooltip("Capture ring widens and takes the combo colour while eating.")]
         [SerializeField, Min(0f)] private float _ringFlashWidth = 2.5f;
 
+        [Header("Combo aura + trail (decorative)")]
+        [Tooltip("Soft glow quad behind the disc; grows and brightens with the combo, throbs at max.")]
+        [SerializeField] private Renderer _aura;
+        [SerializeField] private Vector2 _auraSize = new(1.5f, 2.6f);
+        [SerializeField, Range(0f, 1f)] private float _auraAlpha = 0.6f;
+        [SerializeField] private TrailRenderer _trail;
+        [SerializeField, Range(0f, 1f)] private float _trailAlpha = 0.45f;
+
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
+
+        private MaterialPropertyBlock _auraBlock;
         private float _diameter;
         private float _pulse;
         private float _ringWidth;
         private Color _ringColor;
+        private float _auraLevel;
+        private float _time;
 
         public void Apply(HoleSettings settings)
         {
@@ -40,10 +53,24 @@ namespace Radial.Hole
         {
             _ringWidth = _captureRing.widthMultiplier;
             _ringColor = _captureRing.startColor;
+            _auraBlock = new MaterialPropertyBlock();
         }
 
-        public void Tick(int consumedThisFrame, bool decorative, Color comboColor, float deltaTime)
+        // Teleports (retry) would otherwise draw a streak across the screen.
+        public void ClearTrail() => _trail.Clear();
+
+        // comboLevel: 0 at x1 .. 1 at the max multiplier.
+        public void Tick(int consumedThisFrame, bool decorative, Color comboColor, float comboLevel, float deltaTime)
         {
+            _time += deltaTime;
+            TickAura(decorative ? comboLevel : 0f, comboColor, deltaTime);
+            _trail.emitting = decorative;
+            Color trail = comboColor;
+            trail.a = _trailAlpha;
+            _trail.startColor = trail;
+            trail.a = 0f;
+            _trail.endColor = trail;
+
             _pulse = decorative ? Mathf.Min(_maxPulse, _pulse + consumedThisFrame * _pulsePerFragment) : 0f;
             _pulse *= Mathf.Exp(-_pulseDecay * deltaTime);
             ApplyScale();
@@ -53,6 +80,22 @@ namespace Radial.Hole
             Color color = Color.Lerp(_ringColor, comboColor, flash);
             color.a = Mathf.Lerp(_ringColor.a, 1f, flash);
             _captureRing.startColor = _captureRing.endColor = color;
+        }
+
+        private void TickAura(float comboLevel, Color color, float deltaTime)
+        {
+            _auraLevel = Mathf.Lerp(_auraLevel, comboLevel, 1f - Mathf.Exp(-6f * deltaTime));
+            bool visible = _auraLevel > 0.01f;
+            _aura.enabled = visible;
+            if (!visible)
+                return;
+
+            float throb = comboLevel >= 1f ? 0.06f * Mathf.Sin(_time * 12f) : 0f;
+            float size = _diameter * Mathf.Lerp(_auraSize.x, _auraSize.y, _auraLevel) * (1f + _pulse + throb);
+            _aura.transform.localScale = new Vector3(size, size, 1f);
+            color.a = _auraAlpha * _auraLevel;
+            _auraBlock.SetColor(ColorId, color);
+            _aura.SetPropertyBlock(_auraBlock);
         }
 
         private void ApplyScale()

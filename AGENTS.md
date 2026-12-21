@@ -74,11 +74,12 @@ Plain MonoBehaviours + plain C# classes, one composition root. Keep it flat and 
 | `FragmentedObstacle` | MonoBehaviour | Authored obstacle: `Whole` child mesh + baked chip positions + one shared chip mesh. Shows whole mesh until `DebrisSystem.ObstacleBroken`. |
 | `ObstacleMotion` (`Rotator`, `Mover`) | MonoBehaviour | Deterministic motion (pose = f(time since activation)); activates 2 u before entering view; ticked by `GameBootstrap`. |
 | `SolidObstacle` | MonoBehaviour | Non-destructible dark box (scaled cube); balloon circle-vs-box → lose. Hole and debris ignore it. |
-| `BalloonController` | MonoBehaviour | Constant rise, collision radius, pop. `GameBootstrap` checks `DebrisSystem.OverlapsDangerous` → `GameSession.Lose()`. (Not `Balloon`: clashes with namespace `Radial.Balloon`.) |
+| `BalloonController` | MonoBehaviour | Constant rise + deterministic wind drift (±0.35 u, collision moves with it), collision radius, pop. `GameBootstrap` checks `DebrisSystem.OverlapsDangerous` → `GameSession.Lose()`. (Not `Balloon`: clashes with namespace `Radial.Balloon`.) |
 | `GameHud` | MonoBehaviour | Progress bar, count-up score, combo label, end message; subscribes to `GameSession` events. |
 | `GameFeel` | C# class | Only owner of camera shake (trauma) and hit-stop (`Time.timeScale`); ticks on real time. |
 | `ScoreCounter` / `ScorePopups` | C# class / MonoBehaviour | +1 per eaten piece × combo multiplier; pooled world-space "+N" texts summed per short window. |
-| `FeedbackEffects` | MonoBehaviour | Sparks / dust / confetti via `ParticleSystem.Emit(EmitParams)`, capped per frame. |
+| `FeedbackEffects` | MonoBehaviour | Sparks / dust / confetti via `ParticleSystem.Emit(EmitParams)`, capped per frame; camera-local wind streaks. |
+| `GameAudio` | MonoBehaviour | Round-robin one-shot voices + wind loop; frequent SFX rate-limited, eat pitch rises with combo. Clips synthesized by `Tools/generate_sfx.py`. |
 | `BalloonView` | MonoBehaviour | Visual-only life on the balloon's `Visual` child: bob, fear lean from nearest dangerous piece, eyes, cheer. |
 | `SkyBackdrop` | MonoBehaviour | Gradient sky quad + instanced low-poly cloud layers / crystals at z > 0 (perspective parallax). |
 | `LevelBuilder` | static class | Instantiates block prefabs from a `LevelDefinition` stacked along Y (prefab pivot = block bottom centre); returns finish Y. |
@@ -117,6 +118,8 @@ Assets/
     Tests/
       EditMode/     Radial.Tests.EditMode.asmdef
   Settings/         URP assets from the template — keep, don't move
+Tools/
+  generate_sfx.py   Synthesizes Assets/_Project/Audio/*.wav (numpy, fixed seed): python Tools/generate_sfx.py
 Docs/
   SPEC.md           Full translated task spec + our video observations
   SUBMISSION_NOTES.md  Running log: time, AI delegation, changes vs original (needed for delivery)
@@ -130,7 +133,7 @@ Docs/
 ```
 struct Fragment            // one element of DebrisSystem arrays (SoA ok if profiling asks)
   Vector2 pos, vel; float rot, angVel; float scale; float mass;
-  byte meshId;            // index into shared mesh table (identical pieces share a mesh)
+  byte meshId;            // FragmentRenderer batch id = (shared mesh, obstacle colour material)
   FragmentState state;    // Attached / Free / Consumed / Dead
   short obstacleIndex; int localIndex;  // back-ref while Attached
   float consumeT;         // 0..1 shrink progress while Consumed
@@ -183,7 +186,7 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
 `LevelProgression` (static `Level_01`, then generated from 6 blocks × 2 templates), then runs balloon →
 camera → hole → obstacle motion → debris → collision (fragments + solids) → feedback → render → sky/HUD.
 Feel pass #3 added score/combo/popups, shake + hit-stop, particles, living balloon with eyes, 3D parallax
-sky, Fredoka font. Win → tap → next level; loss → tap → same level. Hot path 0 B/frame. Dev keys: R retry,
+sky, Fredoka font; then realistic balloon (wind drift + pendulum + burner), synthesized SFX, per-obstacle colours, hole trail, combo aura, wind streaks. Win → tap → next level; loss → tap → same level. Hot path 0 B/frame. Dev keys: R retry,
 N next level, V decor toggle (also turns off shake, hit-stop and particles). Next: §9 delivery (video, archive, notes). See `TASKS.md`.
 
 ## Gotchas

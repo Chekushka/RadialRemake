@@ -21,10 +21,12 @@ namespace Radial.Obstacles
         public float TargetCellSize => _targetCellSize;
         public int FragmentCount => _fragmentPositions.Length;
 
-        public int Register(DebrisSystem debris, FragmentRenderer fragmentRenderer)
+        // Whole mesh and pieces share the material, so the swap on first bite doesn't pop.
+        public int Register(DebrisSystem debris, FragmentRenderer fragmentRenderer, Material material)
         {
             SetBroken(false);
-            byte meshId = fragmentRenderer.RegisterMesh(_fragmentMesh);
+            _wholeRenderer.sharedMaterial = material;
+            byte meshId = fragmentRenderer.RegisterBatch(_fragmentMesh, material);
             int obstacle = debris.AddObstacle(transform);
             foreach (Vector2 position in _fragmentPositions)
                 debris.AddFragment(obstacle, position, 0f, _fragmentRadius, meshId);

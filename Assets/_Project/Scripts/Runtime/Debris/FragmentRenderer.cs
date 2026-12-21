@@ -5,49 +5,46 @@ using UnityEngine.Rendering;
 
 namespace Radial.Debris
 {
-    // One instanced draw per shared fragment mesh; no GameObject per fragment.
+    // One instanced draw per (shared fragment mesh, material) batch; no GameObject per fragment.
     public sealed class FragmentRenderer
     {
         // Safe batch size on every graphics API (GLES/Vulkan constant buffer limit).
         private const int MaxInstancesPerCall = 1023;
 
         private readonly List<Mesh> _meshes = new();
+        private readonly List<RenderParams> _renderParams = new();
         private readonly List<Matrix4x4[]> _matrices = new();
         private readonly List<int> _counts = new();
         private readonly int _capacity;
-        private readonly RenderParams _renderParams;
 
-        public FragmentRenderer(Material material, int capacity)
+        public FragmentRenderer(int capacity) => _capacity = capacity;
+
+        // Returns the batch id stored in Fragment.MeshId.
+        public byte RegisterBatch(Mesh mesh, Material material)
         {
-            _capacity = capacity;
-            _renderParams = new RenderParams(material)
+            for (int i = 0; i < _meshes.Count; i++)
+                if (_meshes[i] == mesh && _renderParams[i].material == material)
+                    return (byte)i;
+
+            if (_meshes.Count == byte.MaxValue)
+                throw new InvalidOperationException("Too many fragment batches.");
+            _meshes.Add(mesh);
+            _renderParams.Add(new RenderParams(material)
             {
                 // Fragments cover the whole level; per-batch culling isn't worth computing tight bounds.
                 worldBounds = new Bounds(Vector3.zero, Vector3.one * 10000f),
                 shadowCastingMode = ShadowCastingMode.Off,
                 receiveShadows = false,
-            };
-        }
-
-        public byte RegisterMesh(Mesh mesh)
-        {
-            int index = _meshes.IndexOf(mesh);
-            if (index < 0)
-            {
-                if (_meshes.Count == byte.MaxValue)
-                    throw new InvalidOperationException("Too many fragment meshes.");
-                _meshes.Add(mesh);
-                _matrices.Add(new Matrix4x4[_capacity]);
-                _counts.Add(0);
-                index = _meshes.Count - 1;
-            }
-
-            return (byte)index;
+            });
+            _matrices.Add(new Matrix4x4[_capacity]);
+            _counts.Add(0);
+            return (byte)(_meshes.Count - 1);
         }
 
         public void Clear()
         {
             _meshes.Clear();
+            _renderParams.Clear();
             _matrices.Clear();
             _counts.Clear();
         }
@@ -84,7 +81,7 @@ namespace Radial.Debris
                 int total = _counts[m];
                 for (int start = 0; start < total; start += MaxInstancesPerCall)
                 {
-                    Graphics.RenderMeshInstanced(_renderParams, _meshes[m], 0, _matrices[m],
+                    Graphics.RenderMeshInstanced(_renderParams[m], _meshes[m], 0, _matrices[m],
                         Mathf.Min(MaxInstancesPerCall, total - start), start);
                 }
             }

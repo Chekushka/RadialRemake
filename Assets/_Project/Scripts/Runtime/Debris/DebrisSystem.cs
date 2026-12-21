@@ -31,8 +31,8 @@ namespace Radial.Debris
         // Fires once per obstacle on its first detached fragment: time to swap the whole mesh for pieces.
         public event Action<int> ObstacleBroken;
 
-        // Per torn-off piece: world position, initial velocity. Visual effects only.
-        public event Action<Vector2, Vector2> Detached;
+        // Per torn-off piece: world position, initial velocity, obstacle index. Visual/audio effects only.
+        public event Action<Vector2, Vector2, int> Detached;
 
         public bool IsObstacleBroken(int index) => _obstacles[index].IsBroken;
 
@@ -218,7 +218,7 @@ namespace Radial.Debris
             f.TumbleAxis = new Vector2(Mathf.Cos(tumbleAngle), Mathf.Sin(tumbleAngle));
             f.Age = 0f;
             f.State = FragmentState.Free;
-            Detached?.Invoke(f.Position, f.Velocity);
+            Detached?.Invoke(f.Position, f.Velocity, f.ObstacleIndex);
         }
 
         private void Consume(ref Fragment f, Vector2 holeCenter)

@@ -61,6 +61,9 @@ namespace Radial.Balloon
 
         public float AlertRadius => _alertRadius;
 
+        // Fires when the burner flares (random or on a combo step): sound hook.
+        public event System.Action BurnerFired;
+
         private void Awake()
         {
             _eyeRestScale = new Vector3[_eyes.Length];
@@ -84,7 +87,7 @@ namespace Radial.Balloon
         // Combo step: the pilot fires the burner and the balloon surges up a touch.
         public void Cheer()
         {
-            _flareLeft = _flareDuration;
+            Flare();
             _liftAge = 0f;
         }
 
@@ -127,14 +130,18 @@ namespace Radial.Balloon
         {
             _flareIn -= deltaTime;
             if (_flareIn <= 0f || (_celebrating && _flareLeft <= 0f))
-            {
-                _flareLeft = _flareDuration;
-                _flareIn = Random.Range(_flareInterval.x, _flareInterval.y);
-            }
+                Flare();
 
             _flareLeft -= deltaTime;
             ParticleSystem.EmissionModule emission = _flame.emission;
             emission.rateOverTime = _flareLeft > 0f ? _flareRate : _pilotRate;
+        }
+
+        private void Flare()
+        {
+            _flareLeft = _flareDuration;
+            _flareIn = Random.Range(_flareInterval.x, _flareInterval.y);
+            BurnerFired?.Invoke();
         }
 
         private void TickEyes(Vector2 lookOffset, float deltaTime)

@@ -31,6 +31,17 @@ namespace Radial.Debris
         [SerializeField, Range(0f, 1f)] private float _detachPop = 0.35f;
         [SerializeField, Min(0.01f)] private float _detachPopDuration = 0.2f;
 
+        [Header("Look")]
+        [Tooltip("Obstacles cycle through these colours in level order; a wall and its pieces share one.")]
+        [SerializeField] private Color[] _obstacleColors =
+        {
+            new(1f, 0.55f, 0.5f),
+            new(1f, 0.82f, 0.4f),
+            new(0.5f, 0.85f, 0.95f),
+            new(0.75f, 0.6f, 0.95f),
+            new(0.55f, 0.9f, 0.6f),
+        };
+
         [Header("Consume")]
         [Tooltip("Time to shrink into the hole centre once consumed, s.")]
         [SerializeField, Min(0.01f)] private float _consumeDuration = 0.12f;
@@ -49,6 +60,8 @@ namespace Radial.Debris
         public float SpinDamping => _spinDamping;
         public float TumbleRatio => _tumbleRatio;
         public float ConsumeDuration => _consumeDuration;
+        public Color[] ObstacleColors => _obstacleColors;
+        public Color ObstacleColor(int index) => _obstacleColors.Length == 0 ? Color.white : _obstacleColors[index % _obstacleColors.Length];
         public float DetachPop => _detachPop;
         public float DetachPopDuration => _detachPopDuration;
         public float ConsumeSwirl => _consumeSwirl;

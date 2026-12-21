@@ -77,8 +77,8 @@ namespace Radial.Tests
         {
             const int Side = 40; // 1600 chips, above one 1023-instance batch
             var material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { enableInstancing = true };
-            var renderer = new FragmentRenderer(material, Side * Side);
-            byte mesh = renderer.RegisterMesh(Resources.GetBuiltinResource<Mesh>("Cube.fbx"));
+            var renderer = new FragmentRenderer(Side * Side);
+            byte mesh = renderer.RegisterBatch(Resources.GetBuiltinResource<Mesh>("Cube.fbx"), material);
             DebrisSystem debris = CreateSystem(Side * Side);
             int obstacle = debris.AddObstacle(_obstacle.transform);
             for (int y = 0; y < Side; y++)
