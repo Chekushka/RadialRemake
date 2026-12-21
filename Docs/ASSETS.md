@@ -31,4 +31,5 @@ the custom destruction is what's graded, and extra packages count against "no un
 
 | Asset | Source URL | Licence | Path in project |
 |---|---|---|---|
+| Fredoka Bold (TTF) by **The Fredoka Project Authors** | https://github.com/googlefonts/Fredoka-One (gh-pages, `fonts/ttf/Fredoka-Bold.ttf`) | SIL OFL 1.1 — licence text shipped next to the font (`OFL.txt`) | `Assets/_Project/Art/Fonts/` (`Fredoka-Bold SDF.asset` used by HUD and score popups) |
 | Hot air balloon (OBJ, 423 tris, 3 colours) by **Poly by Google** | https://poly.pizza/m/8azSIUgP0ow | CC-BY 3.0 — credit "Hot air balloon by Poly by Google" in delivery notes | `Assets/_Project/Art/Models/HotAirBalloon/` (used by `Prefabs/Balloon.prefab`) |

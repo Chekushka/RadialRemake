@@ -1,5 +1,7 @@
+using Radial.Background;
 using Radial.Balloon;
 using Radial.Debris;
+using Radial.Feel;
 using Radial.Hole;
 using Radial.Levels;
 using Radial.Obstacles;
@@ -42,10 +44,22 @@ namespace Radial.Core
 
         [Header("UI")]
         [SerializeField] private GameHud _hud;
-        [Tooltip("Spiral spin, consume pulse. Off = check that debris motion alone reads (spec §9). V toggles in dev builds.")]
+        [Tooltip("Spiral spin, pulses, shake, hit-stop, particles. Off = check that debris motion alone reads (spec §9). V toggles in dev builds.")]
         [SerializeField] private bool _decorativeEffects = true;
 
+        [Header("Feel")]
+        [SerializeField] private FeedbackSettings _feedbackSettings;
+        [SerializeField] private FeedbackEffects _effects;
+        [SerializeField] private ScorePopups _popups;
+        [SerializeField] private BalloonView _balloonView;
+        [SerializeField] private SkyBackdrop _sky;
+
         private readonly GameSession _session = new();
+        private GameFeel _feel;
+        private ScoreCounter _score;
+        private Vector3 _cameraRest;
+        private float _cameraStartY;
+        private float _cameraEndY;
         private readonly List<BlockDefinition> _blocks = new();
         private GameObject _levelRoot;
         private HoleInput _holeInput;
@@ -66,13 +80,50 @@ namespace Radial.Core
             _holeView.Apply(_holeSettings);
 
             _balloonStart = _balloon.Position;
+            _cameraRest = _camera.transform.position;
             float halfHeight = HoleController.VisibleHalfExtents(_camera).y;
             _cameraAboveBalloon = halfHeight * (1f - 2f * _balloonScreenHeight);
 
+            _feel = new GameFeel(_feedbackSettings);
+            _score = new ScoreCounter(_feedbackSettings);
+            _popups.Init(_feedbackSettings);
+
             _hud.Bind(_session);
             _session.Lost += _balloon.Pop;
+            _session.Lost += OnLost;
+            _session.Won += OnWon;
             _session.Restarted += ResetLevel;
             LoadLevel(_levelNumber);
+        }
+
+        private void OnDisable() => Time.timeScale = 1f;
+
+        private void OnLost()
+        {
+            if (!_decorativeEffects)
+                return;
+            _feel.AddTrauma(_feedbackSettings.TraumaOnLose);
+            _feel.HitStop(_feedbackSettings.LoseStop);
+        }
+
+        private void OnWon()
+        {
+            _balloonView.Celebrate();
+            if (_decorativeEffects)
+                _effects.Confetti(_balloon.Position + Vector2.up);
+        }
+
+        private void OnObstacleBroken(int index)
+        {
+            _obstacles[index].SetBroken(true);
+            if (_decorativeEffects)
+                _feel.AddTrauma(_feedbackSettings.TraumaOnBreak);
+        }
+
+        private void OnFragmentDetached(Vector2 position, Vector2 velocity)
+        {
+            if (_decorativeEffects)
+                _effects.Dust(position, velocity);
         }
 
         // Rebuilds the world for a level; debris arrays are sized to its fragment count here, never during play.
@@ -93,8 +144,13 @@ namespace Radial.Core
             foreach (FragmentedObstacle obstacle in _obstacles)
                 capacity += obstacle.FragmentCount;
             _debris = new DebrisSystem(_debrisSettings, capacity);
-            _debris.ObstacleBroken += index => _obstacles[index].SetBroken(true);
+            _debris.ObstacleBroken += OnObstacleBroken;
+            _debris.Detached += OnFragmentDetached;
             _fragmentRenderer = new FragmentRenderer(_fragmentMaterial, capacity);
+
+            _cameraStartY = _balloonStart.y + _cameraAboveBalloon;
+            _cameraEndY = _finishY + _cameraAboveBalloon;
+            _sky.Build(_cameraStartY, _cameraEndY, levelNumber);
 
             _hud.SetLevel(levelNumber);
             _session.Restart();
@@ -120,14 +176,17 @@ namespace Radial.Core
                     _session.Restart();
             }
 
+            // World time is scaled by hit-stop; the hole and UI run on real time so control never stalls.
             float dt = Time.deltaTime;
+            float realDt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             bool playing = _session.State == GameState.Playing;
             Vector2 drag = _holeInput.ReadScreenDelta();
+            _effects.BeginFrame();
 
             if (playing)
                 _balloon.Tick(dt);
             FollowBalloon();
-            _hole.Tick(playing ? drag : Vector2.zero, dt);
+            _hole.Tick(playing ? drag : Vector2.zero, realDt);
             float cameraTopY = _camera.transform.position.y + HoleController.VisibleHalfExtents(_camera).y;
             foreach (ObstacleMotion motion in _motions)
                 motion.Tick(cameraTopY, dt);
@@ -143,15 +202,51 @@ namespace Radial.Core
                     _session.Win();
             }
 
+            TickFeedback(dt, realDt);
+
             using (RenderMarker.Auto())
                 _fragmentRenderer.Render(_debris);
             Shader.SetGlobalFloat(DecorId, _decorativeEffects ? 1f : 0f);
-            _holeView.Tick(_debris.ConsumedThisFrame, _decorativeEffects, dt);
-            _hud.SetProgress(Mathf.InverseLerp(_balloonStart.y, _finishY, _balloon.Position.y));
+            float progress = Mathf.InverseLerp(_balloonStart.y, _finishY, _balloon.Position.y);
+            _hud.SetProgress(progress);
+            _sky.Tick(progress, Time.time);
 #if UNITY_EDITOR
             // Live-tune radii in Play Mode; settings asset edits don't notify the view.
             _holeView.Apply(_holeSettings);
 #endif
+        }
+
+        private void TickFeedback(float dt, float realDt)
+        {
+            int consumed = _debris.ConsumedThisFrame;
+            int previousMultiplier = _score.Multiplier;
+            int points = _score.Add(consumed);
+            _score.Tick(dt);
+            Color comboColor = _feedbackSettings.MultiplierColor(_score.Multiplier);
+            Vector2 cameraPosition = _camera.transform.position;
+
+            _popups.Add(points, _score.Multiplier, _hole.Center - cameraPosition);
+            if (_score.Multiplier > previousMultiplier)
+                _balloonView.Cheer();
+            if (_decorativeEffects && consumed > 0)
+            {
+                _feel.OnConsumed(consumed);
+                _effects.Sparks(consumed, _hole.Center, comboColor);
+            }
+
+            bool hasThreat = _debris.NearestDangerous(_balloon.Position, _balloonView.AlertRadius, out Vector2 threat);
+            _balloonView.Tick(hasThreat, threat, _hole.Center - _balloon.Position, dt);
+            _holeView.Tick(consumed, _decorativeEffects, comboColor, realDt);
+
+            _feel.Tick(realDt);
+            Time.timeScale = _feel.TimeScale;
+            // Shake is applied after all gameplay reads of the camera and undone by FollowBalloon next frame.
+            _camera.transform.SetPositionAndRotation(
+                _camera.transform.position + (Vector3)_feel.ShakeOffset,
+                Quaternion.Euler(0f, 0f, _feel.ShakeRoll));
+
+            _popups.Tick(cameraPosition, realDt);
+            _hud.Tick(_score.Score, _score.Multiplier, comboColor, realDt);
         }
 
         private bool HitsSolid()
@@ -164,9 +259,9 @@ namespace Radial.Core
 
         private void FollowBalloon()
         {
-            Vector3 position = _camera.transform.position;
+            Vector3 position = _cameraRest;
             position.y = _balloon.Position.y + _cameraAboveBalloon;
-            _camera.transform.position = position;
+            _camera.transform.SetPositionAndRotation(position, Quaternion.identity);
         }
 
         private void ResetLevel()
@@ -178,6 +273,12 @@ namespace Radial.Core
                 motion.ResetMotion(); // before Register, so attached pieces start from the initial pose
             _debris.Clear();
             _fragmentRenderer.Clear();
+            _feel.Reset();
+            Time.timeScale = 1f;
+            _score.Reset();
+            _popups.Clear();
+            _effects.Clear();
+            _balloonView.ResetView();
             // Registration order defines obstacle indices used by ObstacleBroken.
             for (int i = 0; i < _obstacles.Length; i++)
             {

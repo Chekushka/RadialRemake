@@ -20,4 +20,9 @@ MonoBehaviour:
   _detachKick: 1
   _maxSpin: 360
   _spinDamping: 1
-  _consumeDuration: 0.12
+  _tumbleRatio: 0.5
+  _detachPop: 0.35
+  _detachPopDuration: 0.2
+  _consumeDuration: 0.22
+  _consumeSwirl: 240
+  _consumeSink: 1.5

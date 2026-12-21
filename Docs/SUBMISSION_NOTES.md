@@ -27,6 +27,7 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 | §5 Level content | Wrote BlockDefinition/LevelDefinition/LevelBuilder, Rotator/Mover, SolidObstacle + tests; generated 3 block prefabs and Level_01 via Unity CLI; checked idle run and funnel clearance | Block C = sliced bars + non-destructible dark funnel; counter the idle hole by level design only |
 | §6 Feel & polish | Wrote spiral shader, guide ring, consume pulse, balloon pop, decor toggle; scripted the §9 routine in Play Mode and compared frames with the demo | Started the item; hands-on feel pass pending |
 | §7 Performance | Zero-alloc regression test, profiler markers, Play Mode measurements, Android dev build | Started the item; device profiling pending (no phone connected) |
+| §6 Feel pass #3 | Read game-feel skill + reference sheets, wrote GameFeel/ScoreCounter/ScorePopups/FeedbackEffects/BalloonView/SkyBackdrop + tests, built font asset, particles, eyes and sky via Unity CLI, checked with an automated hole sweep in Play Mode | Asked for it; chose parallax sky, +1 × combo scoring, Fredoka font, shake + hit-stop |
 | §8 Generator | Wrote BlockLibrary, DifficultyTemplate, LevelProgression, LevelGenerator, level rebuild on win, HUD level label, tests; generated 3 more blocks and configs via Unity CLI; checked levels 1–6 in Play Mode | Started the bonus item |
 
 ## Changes after comparing with the original
@@ -34,8 +35,12 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 - Feel pass #2 (scripted §9 routine, decor off): debris trail lags the hole after a fast cross, overshoots on
   each reversal and arcs back, converges in ~0.3 s after a hard stop — matches the demo's behaviour.
   Our cloud spreads a bit wider than the demo's on reversals (lighter damping); kept for readable inertia.
-- No camera shake (the demo has none visible either; with a camera-space hole it would also shake the hole).
+- Feel pass #3 (user asked for much more juice): score + combo + floating "+N", camera shake and short
+  hit-stops, detach pop, consume spiral that sinks into the hole, sparks/dust/confetti, a balloon with eyes
+  that reacts to danger, and a 3D parallax sky (clouds, crystals) using the depth the original's 2D look lacks.
+  Shake is applied after gameplay reads the camera, so the camera-space hole and debris are unaffected.
 - (fill during feel passes)
 
 ## Credits
 - "Hot air balloon" by Poly by Google, CC-BY 3.0 (https://poly.pizza/m/8azSIUgP0ow).
+- Fredoka font by The Fredoka Project Authors, SIL OFL 1.1 (https://github.com/googlefonts/Fredoka-One).

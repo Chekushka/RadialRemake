@@ -19,8 +19,14 @@ namespace Radial.Hole
         [SerializeField, Min(0f)] private float _maxPulse = 0.25f;
         [SerializeField, Min(0f)] private float _pulseDecay = 10f;
 
+        [Header("Ring flash (decorative)")]
+        [Tooltip("Capture ring widens and takes the combo colour while eating.")]
+        [SerializeField, Min(0f)] private float _ringFlashWidth = 2.5f;
+
         private float _diameter;
         private float _pulse;
+        private float _ringWidth;
+        private Color _ringColor;
 
         public void Apply(HoleSettings settings)
         {
@@ -30,11 +36,23 @@ namespace Radial.Hole
             ApplyScale();
         }
 
-        public void Tick(int consumedThisFrame, bool decorative, float deltaTime)
+        private void Awake()
+        {
+            _ringWidth = _captureRing.widthMultiplier;
+            _ringColor = _captureRing.startColor;
+        }
+
+        public void Tick(int consumedThisFrame, bool decorative, Color comboColor, float deltaTime)
         {
             _pulse = decorative ? Mathf.Min(_maxPulse, _pulse + consumedThisFrame * _pulsePerFragment) : 0f;
             _pulse *= Mathf.Exp(-_pulseDecay * deltaTime);
             ApplyScale();
+
+            float flash = _maxPulse > 0f ? _pulse / _maxPulse : 0f;
+            _captureRing.widthMultiplier = _ringWidth * (1f + _ringFlashWidth * flash);
+            Color color = Color.Lerp(_ringColor, comboColor, flash);
+            color.a = Mathf.Lerp(_ringColor.a, 1f, flash);
+            _captureRing.startColor = _captureRing.endColor = color;
         }
 
         private void ApplyScale()

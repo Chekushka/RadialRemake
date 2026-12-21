@@ -31,6 +31,9 @@ namespace Radial.Debris
         // Fires once per obstacle on its first detached fragment: time to swap the whole mesh for pieces.
         public event Action<int> ObstacleBroken;
 
+        // Per torn-off piece: world position, initial velocity. Visual effects only.
+        public event Action<Vector2, Vector2> Detached;
+
         public bool IsObstacleBroken(int index) => _obstacles[index].IsBroken;
 
         public int AddObstacle(Transform transform)
@@ -103,6 +106,8 @@ namespace Radial.Debris
 
                     case FragmentState.Free:
                         Integrate(ref f, holeCenter, _settings, hole.CaptureRadius, dt);
+                        f.Age += dt;
+                        f.Scale = DetachScale(f.Age, _settings.DetachPop, _settings.DetachPopDuration);
                         if ((holeCenter - f.Position).sqrMagnitude < consumeSq)
                             Consume(ref f, holeCenter);
                         break;
@@ -115,9 +120,11 @@ namespace Radial.Debris
                             break;
                         }
 
-                        float remaining = 1f - f.ConsumeProgress;
-                        f.Position = holeCenter + f.LocalPosition * remaining;
-                        f.Scale = remaining;
+                        // Ease-in spiral: starts where it was caught, then whirls into the centre and sinks.
+                        float eased = f.ConsumeProgress * f.ConsumeProgress;
+                        f.Position = holeCenter + Rotate(f.LocalPosition, _settings.ConsumeSwirl * eased) * (1f - eased);
+                        f.Scale = 1f - f.ConsumeProgress;
+                        f.Depth = eased * _settings.ConsumeSink;
                         f.Rotation += f.AngularVelocity * dt;
                         f.TumbleAngle += f.AngularVelocity * _settings.TumbleRatio * dt;
                         break;
@@ -144,6 +151,34 @@ namespace Radial.Debris
 
             return false;
         }
+
+        // Offset from center to the closest dangerous piece within maxDistance; false if none.
+        public bool NearestDangerous(Vector2 center, float maxDistance, out Vector2 offset)
+        {
+            offset = Vector2.zero;
+            float bestSq = maxDistance * maxDistance;
+            bool found = false;
+            for (int i = 0; i < _count; i++)
+            {
+                ref readonly Fragment f = ref _fragments[i];
+                if (!f.IsDangerous)
+                    continue;
+                Vector2 d = f.Position - center;
+                float sq = d.sqrMagnitude;
+                if (sq < bestSq)
+                {
+                    bestSq = sq;
+                    offset = d;
+                    found = true;
+                }
+            }
+
+            return found;
+        }
+
+        // 1 at rest; a quick sine bump right after detach.
+        public static float DetachScale(float age, float pop, float duration) =>
+            age >= duration ? 1f : 1f + pop * Mathf.Sin(Mathf.PI * Mathf.Max(0f, age) / duration);
 
         public static void Integrate(ref Fragment f, Vector2 holeCenter, DebrisSettings s, float captureRadius, float dt)
         {
@@ -181,7 +216,9 @@ namespace Radial.Debris
             f.AngularVelocity = RandomRange(-_settings.MaxSpin, _settings.MaxSpin);
             float tumbleAngle = RandomRange(0f, 2f * Mathf.PI);
             f.TumbleAxis = new Vector2(Mathf.Cos(tumbleAngle), Mathf.Sin(tumbleAngle));
+            f.Age = 0f;
             f.State = FragmentState.Free;
+            Detached?.Invoke(f.Position, f.Velocity);
         }
 
         private void Consume(ref Fragment f, Vector2 holeCenter)
@@ -240,14 +277,14 @@ namespace Radial.Debris
                 Vector2 previous = _previousPosition + Rotate(local, _previousRotation);
                 return (ToWorld(local) - previous) / deltaTime;
             }
+        }
 
-            private static Vector2 Rotate(Vector2 v, float degrees)
-            {
-                float radians = degrees * Mathf.Deg2Rad;
-                float cos = Mathf.Cos(radians);
-                float sin = Mathf.Sin(radians);
-                return new Vector2(v.x * cos - v.y * sin, v.x * sin + v.y * cos);
-            }
+        private static Vector2 Rotate(Vector2 v, float degrees)
+        {
+            float radians = degrees * Mathf.Deg2Rad;
+            float cos = Mathf.Cos(radians);
+            float sin = Mathf.Sin(radians);
+            return new Vector2(v.x * cos - v.y * sin, v.x * sin + v.y * cos);
         }
     }
 }

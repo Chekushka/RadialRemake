@@ -27,10 +27,17 @@ namespace Radial.Debris
         [SerializeField, Min(0f)] private float _spinDamping = 1f;
         [Tooltip("Out-of-plane tumble speed relative to the in-plane spin. Shows chip thickness; 0 = flat 2D spin like the original.")]
         [SerializeField, Range(0f, 1f)] private float _tumbleRatio = 0.5f;
+        [Tooltip("Visual scale bump when a piece tears off (0 = none). Collision radius is unchanged.")]
+        [SerializeField, Range(0f, 1f)] private float _detachPop = 0.35f;
+        [SerializeField, Min(0.01f)] private float _detachPopDuration = 0.2f;
 
         [Header("Consume")]
         [Tooltip("Time to shrink into the hole centre once consumed, s.")]
         [SerializeField, Min(0.01f)] private float _consumeDuration = 0.12f;
+        [Tooltip("Degrees a consumed piece swirls around the centre on its way in (visual only; it is already safe).")]
+        [SerializeField] private float _consumeSwirl = 240f;
+        [Tooltip("How deep a consumed piece sinks behind the hole disc, units along +Z.")]
+        [SerializeField, Min(0f)] private float _consumeSink = 1.5f;
 
         public float Attraction => _attraction;
         public float InfluenceRadius => _influenceRadius;
@@ -42,5 +49,9 @@ namespace Radial.Debris
         public float SpinDamping => _spinDamping;
         public float TumbleRatio => _tumbleRatio;
         public float ConsumeDuration => _consumeDuration;
+        public float DetachPop => _detachPop;
+        public float DetachPopDuration => _detachPopDuration;
+        public float ConsumeSwirl => _consumeSwirl;
+        public float ConsumeSink => _consumeSink;
     }
 }

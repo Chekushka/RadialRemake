@@ -26,6 +26,8 @@ namespace Radial.Debris
         public Vector2 LocalPosition;
         public float LocalRotation;
         public float ConsumeProgress;  // 0..1
+        public float Age;              // seconds since detach (drives the detach pop)
+        public float Depth;            // render-only Z: consumed pieces sink into the hole
 
         public short ObstacleIndex;
         public byte MeshId;

@@ -33,7 +33,8 @@ visible thickness, instant retry. Bonus: seeded level generator (2 templates).
 - **No GameObject per fragment** at runtime — fragments are data + instanced draws.
 - **No DI framework, no UniTask, no Burst/Jobs (yet)** — overkill for 8 h; Burst only if profiling
   on device demands it (record the decision in TASKS).
-- No Z movement anywhere in gameplay. Z only for geometry thickness / render order.
+- No Z movement anywhere in gameplay. Z only for geometry thickness / render order / visuals
+  (consumed pieces sink behind the hole disc, sky layers sit at z > 0).
 
 ## Core Model (how the game works)
 
@@ -74,14 +75,21 @@ Plain MonoBehaviours + plain C# classes, one composition root. Keep it flat and 
 | `ObstacleMotion` (`Rotator`, `Mover`) | MonoBehaviour | Deterministic motion (pose = f(time since activation)); activates 2 u before entering view; ticked by `GameBootstrap`. |
 | `SolidObstacle` | MonoBehaviour | Non-destructible dark box (scaled cube); balloon circle-vs-box → lose. Hole and debris ignore it. |
 | `BalloonController` | MonoBehaviour | Constant rise, collision radius, pop. `GameBootstrap` checks `DebrisSystem.OverlapsDangerous` → `GameSession.Lose()`. (Not `Balloon`: clashes with namespace `Radial.Balloon`.) |
-| `GameHud` | MonoBehaviour | Progress bar + end message; subscribes to `GameSession` events. |
+| `GameHud` | MonoBehaviour | Progress bar, count-up score, combo label, end message; subscribes to `GameSession` events. |
+| `GameFeel` | C# class | Only owner of camera shake (trauma) and hit-stop (`Time.timeScale`); ticks on real time. |
+| `ScoreCounter` / `ScorePopups` | C# class / MonoBehaviour | +1 per eaten piece × combo multiplier; pooled world-space "+N" texts summed per short window. |
+| `FeedbackEffects` | MonoBehaviour | Sparks / dust / confetti via `ParticleSystem.Emit(EmitParams)`, capped per frame. |
+| `BalloonView` | MonoBehaviour | Visual-only life on the balloon's `Visual` child: bob, fear lean from nearest dangerous piece, eyes, cheer. |
+| `SkyBackdrop` | MonoBehaviour | Gradient sky quad + instanced low-poly cloud layers / crystals at z > 0 (perspective parallax). |
 | `LevelBuilder` | static class | Instantiates block prefabs from a `LevelDefinition` stacked along Y (prefab pivot = block bottom centre); returns finish Y. |
 | `LevelProgression` | ScriptableObject | Level N → blocks: static `LevelDefinition`s first, then `LevelGenerator` (seed = N). |
 | `LevelGenerator` (bonus) | static class | Seeded: template → difficulty slots → random block of that category from `BlockLibrary`; repeats templates to the block count. |
 | `WallSlicer` | Editor tool | **Slice** button on `FragmentedObstacle`: X×Y grid of equal unbeveled boxes keeping full thickness; meshes saved to `Art/Meshes`, dedup by size. |
 
 **Update order** (single `Update` in `GameBootstrap`, explicit, no per-object `Update` chains):
-input → hole → obstacle motion → debris (detach, simulate, consume) → balloon collision → render.
+input → hole → obstacle motion → debris (detach, simulate, consume) → balloon collision → feedback
+(score, popups, balloon view, shake/hit-stop) → render → sky. World systems use scaled `dt` (hit-stop);
+hole, HUD and popups use real time so control never stalls.
 
 **Rules:**
 - Level change (win → next) destroys the `Level N` root and rebuilds; `DebrisSystem`/`FragmentRenderer` are
@@ -104,7 +112,7 @@ Assets/
     Scenes/         Game.unity (only gameplay scene)
     Scripts/
       Runtime/      Radial.Runtime.asmdef
-        Core/  Hole/  Debris/  Obstacles/  Balloon/  Levels/  UI/
+        Core/  Hole/  Debris/  Obstacles/  Balloon/  Levels/  UI/  Feel/  Background/
       Editor/       Radial.Editor.asmdef (WallSlicer, inspectors)
     Tests/
       EditMode/     Radial.Tests.EditMode.asmdef
@@ -173,9 +181,10 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
 
 §0–§8 done (hands-on feel pass + on-device profiling pending): `GameBootstrap` loads level N from
 `LevelProgression` (static `Level_01`, then generated from 6 blocks × 2 templates), then runs balloon →
-camera → hole → obstacle motion → debris → collision (fragments + solids) → render → HUD/hole view.
-Win → tap → next level; loss → tap → same level. Hot path 0 B/frame. Dev keys: R retry, N next level,
-V decor toggle. Next: §9 delivery (video, archive, notes). See `TASKS.md`.
+camera → hole → obstacle motion → debris → collision (fragments + solids) → feedback → render → sky/HUD.
+Feel pass #3 added score/combo/popups, shake + hit-stop, particles, living balloon with eyes, 3D parallax
+sky, Fredoka font. Win → tap → next level; loss → tap → same level. Hot path 0 B/frame. Dev keys: R retry,
+N next level, V decor toggle (also turns off shake, hit-stop and particles). Next: §9 delivery (video, archive, notes). See `TASKS.md`.
 
 ## Gotchas
 
@@ -189,6 +198,8 @@ V decor toggle. Next: §9 delivery (video, archive, notes). See `TASKS.md`.
 
 - Camera: perspective, at (0, 0, -20), no rotation, FOV 47.9° → visible plane z=0 is ≈ 8.4 × 17.8 units
   at 9:19.5. `HoleController` assumes this (no camera rotation). Template Global Volume adds a vignette.
+- Camera shake (offset + tiny roll) is written at the end of `TickFeedback` and undone by `FollowBalloon`
+  next frame. Anything gameplay that reads the camera must run before that, or it shakes too.
 - Hole is in **camera space**; its world velocity includes camera scroll. Use world velocity for
   debris/detach math, screen offset for input.
 - Wall must look seamless before first capture → draw the whole mesh, swap to fragments on first

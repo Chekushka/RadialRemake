@@ -73,7 +73,7 @@ namespace Radial.Debris
 
                 int count = _counts[f.MeshId];
                 _matrices[f.MeshId][count] = Matrix4x4.TRS(
-                    new Vector3(f.Position.x, f.Position.y, 0f),
+                    new Vector3(f.Position.x, f.Position.y, f.Depth),
                     rotation,
                     new Vector3(f.Scale, f.Scale, f.Scale));
                 _counts[f.MeshId] = count + 1;
