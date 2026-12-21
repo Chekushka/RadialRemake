@@ -19,7 +19,7 @@ namespace Radial.Core
         private const int TargetFrameRate = 60;
         private static readonly int DecorId = Shader.PropertyToID("_RadialDecor");
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        private const string BestScoreKey = "Radial.BestScore";
+        private const string BestScoreKeyPrefix = "Radial.BestScore.L"; // + level number
         // Named samplers so device captures show our cost apart from engine work.
         private static readonly ProfilerMarker DebrisMarker = new("Radial.Debris");
         private static readonly ProfilerMarker CollisionMarker = new("Radial.Collision");
@@ -116,16 +116,8 @@ namespace Radial.Core
         private void OnLost()
         {
             _audio.Pop();
-            int best = PlayerPrefs.GetInt(BestScoreKey, 0);
-            bool newBest = _score.Score > best;
-            if (newBest)
-            {
-                best = _score.Score;
-                PlayerPrefs.SetInt(BestScoreKey, best);
-                PlayerPrefs.Save();
-            }
-
-            _hud.ShowRunOver(_score.Score, best, newBest, _levelNumber - _firstLevel);
+            int best = RecordLevelBest(out bool newBest);
+            _hud.ShowLost(_score.LevelScore, best, newBest, _levelNumber - _firstLevel);
             if (!_decorativeEffects)
                 return;
             _feel.AddTrauma(_feedbackSettings.TraumaOnLose);
@@ -136,9 +128,22 @@ namespace Radial.Core
         {
             _balloonView.Celebrate();
             _audio.Win();
-            _hud.ShowLevelComplete(_levelNumber, _score.LevelScore, _score.Score);
+            _hud.ShowLevelComplete(_levelNumber, _score.LevelScore, _score.Score, RecordLevelBest(out _));
             if (_decorativeEffects)
                 _effects.Confetti(_balloon.Position + Vector2.up);
+        }
+
+        // Best is per level: the run total keeps growing across retries, so it can't rank attempts.
+        private int RecordLevelBest(out bool newBest)
+        {
+            string key = BestScoreKeyPrefix + _levelNumber;
+            int best = PlayerPrefs.GetInt(key, 0);
+            newBest = _score.LevelScore > best;
+            if (!newBest)
+                return best;
+            PlayerPrefs.SetInt(key, _score.LevelScore);
+            PlayerPrefs.Save();
+            return _score.LevelScore;
         }
 
         private void OnObstacleBroken(int index)

@@ -94,7 +94,7 @@ hole, HUD and popups use real time so control never stalls.
 
 **Rules:**
 - Level change (win → next) destroys the `Level N` root and rebuilds; `DebrisSystem`/`FragmentRenderer` are
-  recreated with that level's exact capacity. Score is a run: it carries across levels (`ScoreCounter.StartLevel`), a loss records the best score (PlayerPrefs) and the next tap replays the **same level** (same blocks/seed, spec §8) as an instant in-place restart, dropping that level's points (`ScoreCounter.RewindLevel`).
+  recreated with that level's exact capacity. Score is a run: it carries across levels (`ScoreCounter.StartLevel`), best score is **per level** (PlayerPrefs `Radial.BestScore.L<n>`, updated on win and loss); after a loss the next tap replays the **same level** (same blocks/seed, spec §8) as an instant in-place restart, dropping that level's points (`ScoreCounter.RewindLevel`).
 - Systems talk via direct references set in `GameBootstrap` + C# events on `GameSession`
   (`Lost`, `Won`, `Restarted`). No static singletons, no `FindObjectOfType` at runtime.
 - Tuning values live in ScriptableObjects (`HoleSettings`, `DebrisSettings`), never hard-coded.
@@ -188,7 +188,7 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
 `LevelProgression` (static `Level_01`, then generated from a 12-block library × 2 templates), then runs balloon →
 camera → hole → obstacle motion → debris → collision (fragments + solids) → feedback → render → sky/HUD.
 Feel pass #3 added score/combo/popups, shake + hit-stop, particles, living balloon with eyes, 3D parallax
-sky, Fredoka font; then realistic balloon (wind drift + pendulum + burner), synthesized SFX, per-obstacle colours, hole trail, combo aura, wind streaks. Shape blocks (hearts, circles, star, ring + X, sun, hive) in a 12-block library; Level_01 = walls → hearts → spinning star. Win → tap → next level (score carries); loss → game over (total + best) → tap → same level again. Hot path 0 B/frame. Dev keys: R retry,
+sky, Fredoka font; then realistic balloon (wind drift + pendulum + burner), synthesized SFX, per-obstacle colours, hole trail, combo aura, wind streaks. Shape blocks (hearts, circles, star, ring + X, sun, hive) in a 12-block library; Level_01 = walls → hearts → spinning star. Win → tap → next level (score carries); loss → game over (level score + level best) → tap → same level again. Hot path 0 B/frame. Dev keys: R retry,
 N next level, V decor toggle (also turns off shake, hit-stop and particles). Next: §9 delivery (video, archive, notes). See `TASKS.md`.
 
 ## Gotchas

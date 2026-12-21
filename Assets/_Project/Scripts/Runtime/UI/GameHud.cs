@@ -14,9 +14,9 @@ namespace Radial.UI
         [SerializeField] private TMP_Text _levelLabel;
         [SerializeField] private TMP_Text _score;
         [SerializeField] private TMP_Text _combo;
-        [Tooltip("{0} level, {1} level score, {2} run total.")]
-        [SerializeField] private string _levelCompleteFormat = "Level {0} complete!\n<size=70%>+{1}</size>\nTotal {2}\n<size=55%>Tap for next level</size>";
-        [Tooltip("{0} run total, {1} best, {2} levels cleared.")]
+        [Tooltip("{0} level, {1} level score, {2} run total, {3} level best.")]
+        [SerializeField] private string _levelCompleteFormat = "Level {0} complete!\n<size=70%>+{1}</size>\nTotal {2}\n<size=55%>Best {3} · Tap for next level</size>";
+        [Tooltip("{0} level score, {1} level best, {2} levels cleared.")]
         [SerializeField] private string _runOverFormat = "Game over\n<size=70%>Score {0}</size>\n<size=55%>Best {1} · Levels cleared {2}\nTap to play again</size>";
         [SerializeField] private string _newBestFormat = "New best!\n<size=70%>Score {0}</size>\n<size=55%>Levels cleared {2}\nTap to play again</size>";
         [Tooltip("How fast the shown score catches up with the real one, 1/s.")]
@@ -31,10 +31,10 @@ namespace Radial.UI
         private float _comboPunchAge = float.MaxValue;
         private float _messageAge;
 
-        public void ShowLevelComplete(int level, int levelScore, int total) =>
-            Show(string.Format(_levelCompleteFormat, level, levelScore, total));
+        public void ShowLevelComplete(int level, int levelScore, int total, int best) =>
+            Show(string.Format(_levelCompleteFormat, level, levelScore, total, best));
 
-        public void ShowRunOver(int total, int best, bool newBest, int levelsCleared) =>
+        public void ShowLost(int total, int best, bool newBest, int levelsCleared) =>
             Show(string.Format(newBest ? _newBestFormat : _runOverFormat, total, best, levelsCleared));
 
         public void Bind(GameSession session)

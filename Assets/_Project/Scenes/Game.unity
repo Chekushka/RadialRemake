@@ -11653,14 +11653,8 @@ MonoBehaviour:
   _levelLabel: {fileID: 775489134}
   _score: {fileID: 1190236493}
   _combo: {fileID: 1769324416}
-  _levelCompleteFormat: 'Level {0} complete!
-
-    <size=70%>+{1}</size>
-
-    Total
-    {2}
-
-    <size=55%>Tap for next level</size>'
+  _levelCompleteFormat: "Level {0} complete!\n<size=70%>+{1}</size>\nTotal {2}\n<size=55%>Best
+    {3} \xB7 Tap for next level</size>"
   _runOverFormat: "Game over\n<size=70%>Score {0}</size>\n<size=55%>Best {1} \xB7
     Levels cleared {2}\nTap to play again</size>"
   _newBestFormat: 'New best!
