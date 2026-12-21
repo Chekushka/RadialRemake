@@ -152,7 +152,7 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
   result, decisions/risks the user must know. No restating code, no per-file tours, no repeating
   what TASKS.md already says. Mid-task status lines: one sentence. Pipe tool output through filters
   (test/console summaries, `head`) instead of dumping it.
-- Commit after each completed TASKS item (local git only, no remote unless asked).
+- Commit after each completed TASKS item. Remote: private `origin` on GitHub (Chekushka/RadialRemake); push only when the user asks.
 - Log in `Docs/SUBMISSION_NOTES.md`: time spent per item, what AI did vs what the user decided.
 
 ## Verification
