@@ -146,6 +146,10 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
 - When you spot an inaccuracy, missing requirement or bug — fix it right away and list it in the
   final report of the turn. Important / design decisions → ask the user (multiple-choice question
   tool), don't guess.
+- **Keep output short** — context is limited. Turn-end report: ≤ ~10 lines — what changed, test
+  result, decisions/risks the user must know. No restating code, no per-file tours, no repeating
+  what TASKS.md already says. Mid-task status lines: one sentence. Pipe tool output through filters
+  (test/console summaries, `head`) instead of dumping it.
 - Commit after each completed TASKS item (local git only, no remote unless asked).
 - Log in `Docs/SUBMISSION_NOTES.md`: time spent per item, what AI did vs what the user decided.
 
