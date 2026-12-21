@@ -3,29 +3,42 @@ using UnityEngine;
 
 namespace Radial.Balloon
 {
-    // Visual-only life on the balloon: bob, sway, breathing, cringing away from nearby debris,
-    // eyes that track the hole or the threat and blink, a hop on combo milestones.
-    // Animates the Visual child only; the collision circle on the root never moves.
+    // Visual-only life on the balloon's Visual child (pivot near the envelope centre, so the basket swings):
+    // a damped pendulum driven by the wind drift, gusts, buoyancy bob, a burner that flares now and then,
+    // eyes that track the hole or the nearest threat. The collision circle on the root never rotates or scales.
     public sealed class BalloonView : MonoBehaviour
     {
         [SerializeField] private Transform _body;
         [SerializeField] private Transform[] _eyes;
         [SerializeField] private Transform[] _pupils;
+        [SerializeField] private ParticleSystem _flame;
 
-        [Header("Idle")]
-        [SerializeField, Min(0f)] private float _bobAmplitude = 0.07f;
-        [SerializeField, Min(0f)] private float _bobSpeed = 1.8f;
-        [SerializeField, Min(0f)] private float _swayDegrees = 4f;
-        [SerializeField, Min(0f)] private float _swaySpeed = 1.1f;
-        [SerializeField, Min(0f)] private float _breath = 0.025f;
+        [Header("Pendulum")]
+        [Tooltip("Natural swing frequency, rad/s.")]
+        [SerializeField, Min(0.1f)] private float _swingFrequency = 2.4f;
+        [SerializeField, Range(0f, 1f)] private float _swingDamping = 0.22f;
+        [Tooltip("Tilt per unit of sideways speed: the envelope leads, the basket trails.")]
+        [SerializeField, Min(0f)] private float _windLean = 14f;
+        [Tooltip("Random gust tilt, degrees.")]
+        [SerializeField, Min(0f)] private float _gustDegrees = 3f;
+        [SerializeField, Min(0f)] private float _gustSpeed = 0.6f;
+
+        [Header("Buoyancy")]
+        [SerializeField, Min(0f)] private float _bobAmplitude = 0.05f;
+        [SerializeField, Min(0f)] private float _bobSpeed = 1.3f;
+        [Tooltip("Upward surge when the burner flares on a combo step, units.")]
+        [SerializeField, Min(0f)] private float _burnLift = 0.12f;
+
+        [Header("Burner")]
+        [SerializeField, Min(0f)] private float _pilotRate = 6f;
+        [SerializeField, Min(0f)] private float _flareRate = 60f;
+        [SerializeField, Min(0.05f)] private float _flareDuration = 0.4f;
+        [SerializeField] private Vector2 _flareInterval = new(2.5f, 5f);
 
         [Header("Fear (dangerous piece nearby)")]
         [SerializeField, Min(0.1f)] private float _alertRadius = 2.5f;
-        [SerializeField, Min(0f)] private float _leanDegrees = 14f;
-        [SerializeField, Min(0f)] private float _shiverDegrees = 4f;
-        [SerializeField, Min(0f)] private float _shiverSpeed = 45f;
+        [SerializeField, Min(0f)] private float _fearLean = 8f;
         [SerializeField, Min(1f)] private float _wideEyes = 1.3f;
-        [SerializeField, Range(0f, 0.5f)] private float _cringe = 0.08f;
 
         [Header("Eyes")]
         [Tooltip("Pupil travel in eye-local units.")]
@@ -33,19 +46,18 @@ namespace Radial.Balloon
         [SerializeField] private Vector2 _blinkInterval = new(1.8f, 4.5f);
         [SerializeField, Min(0.01f)] private float _blinkDuration = 0.12f;
 
-        [Header("Cheer")]
-        [SerializeField, Min(0.05f)] private float _cheerDuration = 0.45f;
-        [SerializeField, Min(0f)] private float _cheerSquash = 0.25f;
-        [SerializeField, Min(0f)] private float _cheerHop = 0.25f;
-
         private Vector3[] _eyeRestScale;
         private Vector3[] _pupilRest;
         private float _time;
+        private float _angle;
+        private float _angularVelocity;
+        private float _liftAge = float.MaxValue;
         private float _fear;
-        private float _cheerAge = float.MaxValue;
+        private float _flareLeft;
+        private float _flareIn;
+        private bool _celebrating;
         private float _blinkIn;
         private float _blinkAge = float.MaxValue;
-        private bool _celebrating;
 
         public float AlertRadius => _alertRadius;
 
@@ -58,16 +70,23 @@ namespace Radial.Balloon
             for (int i = 0; i < _pupils.Length; i++)
                 _pupilRest[i] = _pupils[i].localPosition;
             _blinkIn = Random.Range(_blinkInterval.x, _blinkInterval.y);
+            _flareIn = Random.Range(_flareInterval.x, _flareInterval.y);
         }
 
         public void ResetView()
         {
-            _fear = 0f;
-            _cheerAge = float.MaxValue;
+            _angle = _angularVelocity = _fear = _flareLeft = 0f;
+            _liftAge = float.MaxValue;
             _celebrating = false;
+            _flame.Clear();
         }
 
-        public void Cheer() => _cheerAge = 0f;
+        // Combo step: the pilot fires the burner and the balloon surges up a touch.
+        public void Cheer()
+        {
+            _flareLeft = _flareDuration;
+            _liftAge = 0f;
+        }
 
         public void Celebrate()
         {
@@ -75,36 +94,47 @@ namespace Radial.Balloon
             Cheer();
         }
 
-        // threatOffset: from balloon to the nearest dangerous piece (valid if hasThreat).
-        // lookOffset: from balloon to what the eyes follow otherwise (the hole).
-        public void Tick(bool hasThreat, Vector2 threatOffset, Vector2 lookOffset, float deltaTime)
+        // windVelocity: the balloon's real sideways speed. threatOffset: balloon -> nearest dangerous piece.
+        // lookOffset: balloon -> what the eyes follow otherwise (the hole).
+        public void Tick(float windVelocity, bool hasThreat, Vector2 threatOffset, Vector2 lookOffset, float deltaTime)
         {
+            if (deltaTime <= 0f)
+                return;
             _time += deltaTime;
 
             float targetFear = hasThreat ? 1f - Mathf.Clamp01(threatOffset.magnitude / _alertRadius) : 0f;
-            // Startles fast, calms down slowly.
-            float rate = targetFear > _fear ? 12f : 3f;
+            float rate = targetFear > _fear ? 12f : 3f; // startles fast, calms slowly
             _fear = Mathf.Lerp(_fear, targetFear, 1f - Mathf.Exp(-rate * deltaTime));
 
-            _cheerAge += deltaTime;
-            if (_celebrating && _cheerAge > _cheerDuration * 1.4f)
-                _cheerAge = 0f;
-            float cheer = Ease.Punch(_cheerAge / _cheerDuration);
+            // Positive Z tips the top left. Wind to the right leans the top right; a threat on the right leans it left.
+            float gust = _gustDegrees * (Mathf.PerlinNoise(_time * _gustSpeed, 3.7f) * 2f - 1f);
+            float fearLean = hasThreat ? Mathf.Sign(threatOffset.x) * _fearLean * _fear : 0f;
+            float target = -_windLean * windVelocity + gust + fearLean;
+            float w = _swingFrequency;
+            _angularVelocity += (-w * w * (_angle - target) - 2f * _swingDamping * w * _angularVelocity) * deltaTime;
+            _angle += _angularVelocity * deltaTime;
 
-            // Positive Z roll tips the top left, i.e. away from a threat on the right.
-            float lean = hasThreat ? Mathf.Sign(threatOffset.x) * _leanDegrees * _fear : 0f;
-            float roll = _swayDegrees * Mathf.Sin(_time * _swaySpeed)
-                + lean
-                + _shiverDegrees * _fear * _fear * Mathf.Sin(_time * _shiverSpeed);
-            float bob = _bobAmplitude * Mathf.Sin(_time * _bobSpeed) + _cheerHop * cheer;
-            float breath = _breath * Mathf.Sin(_time * 2.2f);
-            float stretch = breath + _cheerSquash * cheer - _cringe * _fear;
-
+            _liftAge += deltaTime;
+            float bob = _bobAmplitude * Mathf.Sin(_time * _bobSpeed) + _burnLift * Ease.Punch(_liftAge / 0.8f);
             _body.localPosition = new Vector3(0f, bob, 0f);
-            _body.localRotation = Quaternion.Euler(0f, 0f, roll);
-            _body.localScale = new Vector3(1f - 0.5f * stretch, 1f + stretch, 1f - 0.5f * stretch);
+            _body.localRotation = Quaternion.Euler(0f, 0f, _angle);
 
+            TickBurner(deltaTime);
             TickEyes(_fear > 0.05f ? threatOffset : lookOffset, deltaTime);
+        }
+
+        private void TickBurner(float deltaTime)
+        {
+            _flareIn -= deltaTime;
+            if (_flareIn <= 0f || (_celebrating && _flareLeft <= 0f))
+            {
+                _flareLeft = _flareDuration;
+                _flareIn = Random.Range(_flareInterval.x, _flareInterval.y);
+            }
+
+            _flareLeft -= deltaTime;
+            ParticleSystem.EmissionModule emission = _flame.emission;
+            emission.rateOverTime = _flareLeft > 0f ? _flareRate : _pilotRate;
         }
 
         private void TickEyes(Vector2 lookOffset, float deltaTime)

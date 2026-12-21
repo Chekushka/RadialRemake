@@ -235,7 +235,7 @@ namespace Radial.Core
             }
 
             bool hasThreat = _debris.NearestDangerous(_balloon.Position, _balloonView.AlertRadius, out Vector2 threat);
-            _balloonView.Tick(hasThreat, threat, _hole.Center - _balloon.Position, dt);
+            _balloonView.Tick(_balloon.Velocity.x, hasThreat, threat, _hole.Center - _balloon.Position, dt);
             _holeView.Tick(consumed, _decorativeEffects, comboColor, realDt);
 
             _feel.Tick(realDt);
