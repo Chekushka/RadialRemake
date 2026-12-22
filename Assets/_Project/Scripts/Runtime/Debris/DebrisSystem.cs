@@ -44,27 +44,28 @@ namespace Radial.Debris
             return _obstacles.Count - 1;
         }
 
-        public void AddFragment(int obstacleIndex, Vector2 localPosition, float localRotation, float radius, byte meshId)
+        // Returns the fragment's index, stable until Clear.
+        public int AddFragment(int obstacleIndex, Vector2 localPosition, float localRotation, float radius)
         {
             if (_count == _fragments.Length)
                 throw new InvalidOperationException($"Debris capacity {_fragments.Length} exceeded.");
 
             Obstacle obstacle = _obstacles[obstacleIndex];
             obstacle.AttachedCount++;
-            _fragments[_count++] = new Fragment
+            _fragments[_count] = new Fragment
             {
                 Position = obstacle.ToWorld(localPosition),
                 Rotation = obstacle.Rotation + localRotation,
                 Scale = 1f,
-                // shortcut: mass ignores fragment size (all chips are the same size), add area term if sizes vary
+                // Not tied to the chip's area: the spread only keeps pieces from moving as one block.
                 Mass = 1f + RandomRange(-_settings.MassJitter, _settings.MassJitter),
                 Radius = radius,
                 LocalPosition = localPosition,
                 LocalRotation = localRotation,
                 ObstacleIndex = (short)obstacleIndex,
-                MeshId = meshId,
                 State = FragmentState.Attached,
             };
+            return _count++;
         }
 
         public bool HasAttachedFragments(int obstacleIndex) =>

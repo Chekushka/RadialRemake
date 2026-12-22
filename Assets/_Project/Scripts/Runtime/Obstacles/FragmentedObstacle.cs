@@ -10,41 +10,42 @@ namespace Radial.Obstacles
         [Header("Slicing (edit, then press Slice)")]
         [SerializeField] private Vector3 _size = new(6.6f, 2.64f, 1.2f);
         [SerializeField, Min(0.02f)] private float _targetCellSize = 0.22f;
-        [Tooltip("Cells outside the shape are dropped; the shape fills the Size box.")]
+        [Tooltip("The outline fills the Size box; chips on the edge are cut along it.")]
         [SerializeField] private ObstacleShape _shape = ObstacleShape.Rectangle;
 
         [Header("Baked")]
         [SerializeField] private MeshRenderer _wholeRenderer;
-        [SerializeField] private Mesh _fragmentMesh;
-        [SerializeField] private float _fragmentRadius;
-        [SerializeField] private Vector2[] _fragmentPositions = System.Array.Empty<Vector2>();
+        [SerializeField] private SlicedShape _sliced;
 
         public Vector3 Size => _size;
         public float TargetCellSize => _targetCellSize;
         public ObstacleShape Shape => _shape;
-        public int FragmentCount => _fragmentPositions.Length;
+        public int FragmentCount => _sliced != null ? _sliced.Chips.Length : 0;
 
-        // Whole mesh and pieces share the material, so the swap on first bite doesn't pop.
-        public int Register(DebrisSystem debris, FragmentRenderer fragmentRenderer, Material material)
+        // Whole mesh and pieces share shader and colour, so the swap on first bite doesn't pop.
+        public int Register(DebrisSystem debris, FragmentRenderer fragmentRenderer, Material wholeMaterial)
         {
             SetBroken(false);
-            _wholeRenderer.sharedMaterial = material;
-            byte meshId = fragmentRenderer.RegisterBatch(_fragmentMesh, material);
+            _wholeRenderer.sharedMaterial = wholeMaterial;
             int obstacle = debris.AddObstacle(transform);
-            foreach (Vector2 position in _fragmentPositions)
-                debris.AddFragment(obstacle, position, 0f, _fragmentRadius, meshId);
+            int part = 0;
+            foreach (SlicedShape.Chip chip in _sliced.Chips)
+            {
+                int fragment = debris.AddFragment(obstacle, chip.Center, 0f, chip.Radius);
+                for (int end = part + chip.PartCount; part < end; part++)
+                    fragmentRenderer.AddPart(fragment, _sliced.Parts[part], _sliced.Depth, wholeMaterial.color);
+            }
+
             return obstacle;
         }
 
         public void SetBroken(bool broken) => _wholeRenderer.enabled = !broken;
 
 #if UNITY_EDITOR
-        public void ApplyBake(MeshRenderer wholeRenderer, Mesh fragmentMesh, float fragmentRadius, Vector2[] positions)
+        public void ApplyBake(MeshRenderer wholeRenderer, SlicedShape sliced)
         {
             _wholeRenderer = wholeRenderer;
-            _fragmentMesh = fragmentMesh;
-            _fragmentRadius = fragmentRadius;
-            _fragmentPositions = positions;
+            _sliced = sliced;
         }
 #endif
     }

@@ -2,138 +2,101 @@ using UnityEngine;
 
 namespace Radial.Hole
 {
-    // Spiral disc (procedural shader on a quad, spins faster and glows hotter while eating) + capture ring + inner guide ring + combo aura.
+    // The hole and its field, drawn by one procedural quad as wide as the reach (see BlackHole.shader).
+    // Also tells the world shaders where the hole is: the back wall caves in and obstacles heat up around it.
     public sealed class HoleView : MonoBehaviour
     {
-        private const float RingDepthOffset = -0.01f;
-        private const float DiscQuadScale = 1.7f; // the quad also holds the corona around the disc
+        private static readonly int HoleId = Shader.PropertyToID("_RadialHole");
+        private static readonly int GlowId = Shader.PropertyToID("_RadialGlow");
+        private static readonly int DiscRadiusId = Shader.PropertyToID("_DiscRadius");
+        private static readonly int PhaseId = Shader.PropertyToID("_Phase");
+        private static readonly int HeatId = Shader.PropertyToID("_Heat");
+        private static readonly int LeanId = Shader.PropertyToID("_Lean");
+        private static readonly int AccentColorId = Shader.PropertyToID("_AccentColor");
 
-        [SerializeField] private Transform _disc;
-        [SerializeField] private LineRenderer _captureRing;
-        [SerializeField] private LineRenderer _guideRing;
-        [Tooltip("Inner guide ring radius relative to the hole radius (demo: ~1.6–2x).")]
-        [SerializeField, Min(1f)] private float _guideRingScale = 1.8f;
-        [SerializeField, Min(8)] private int _ringSegments = 64;
+        [SerializeField] private Renderer _quad;
+
+        [Header("Flow (decorative)")]
+        [Tooltip("Speed of the matter streaming in, cycles/s.")]
+        [SerializeField, Min(0f)] private float _flowSpeed = 0.7f;
+        [Tooltip("Extra speed at full heat, cycles/s.")]
+        [SerializeField, Min(0f)] private float _heatFlow = 2.2f;
+        [SerializeField, Min(0f)] private float _heatPerFragment = 0.03f;
+        [SerializeField, Min(0f)] private float _heatDecay = 2f;
 
         [Header("Consume pulse (decorative)")]
         [SerializeField, Min(0f)] private float _pulsePerFragment = 0.03f;
         [SerializeField, Min(0f)] private float _maxPulse = 0.25f;
         [SerializeField, Min(0f)] private float _pulseDecay = 10f;
 
-        [Header("Spin + heat (decorative)")]
-        [Tooltip("Spiral speed at rest, turns/s.")]
-        [SerializeField, Min(0f)] private float _spinSpeed = 0.7f;
-        [Tooltip("Extra spiral speed at full heat, turns/s.")]
-        [SerializeField, Min(0f)] private float _heatSpin = 2.2f;
-        [SerializeField, Min(0f)] private float _heatPerFragment = 0.03f;
-        [SerializeField, Min(0f)] private float _heatDecay = 2f;
+        [Header("Light on the world (decorative)")]
+        [SerializeField, ColorUsage(false)] private Color _glowColor = new(1f, 0.6f, 0.3f);
+        [Tooltip("Light strength at rest and at full heat.")]
+        [SerializeField] private Vector2 _glowStrength = new(1.1f, 2.4f);
 
-        [Header("Ring flash (decorative)")]
-        [Tooltip("Capture ring widens and takes the combo colour while eating.")]
-        [SerializeField, Min(0f)] private float _ringFlashWidth = 2.5f;
+        [Header("Depth")]
+        [Tooltip("How far the bottom of the throat trails behind a moving hole, disc radii per unit/s.")]
+        [SerializeField, Min(0f)] private float _leanPerSpeed = 0.03f;
+        [SerializeField, Range(0f, 1f)] private float _maxLean = 0.35f;
+        [SerializeField, Min(0.1f)] private float _leanSharpness = 9f;
 
-        [Header("Combo aura (decorative)")]
-        [Tooltip("Soft glow quad behind the disc; grows and brightens with the combo, throbs at max.")]
-        [SerializeField] private Renderer _aura;
-        [SerializeField] private Vector2 _auraSize = new(1.5f, 2.6f);
-        [SerializeField, Range(0f, 1f)] private float _auraAlpha = 0.6f;
-
-        private static readonly int ColorId = Shader.PropertyToID("_Color");
-        private static readonly int PhaseId = Shader.PropertyToID("_Phase");
-        private static readonly int HeatId = Shader.PropertyToID("_Heat");
-        private static readonly int QuadScaleId = Shader.PropertyToID("_QuadScale");
-
-        private Renderer _discRenderer;
-        private MaterialPropertyBlock _discBlock;
+        private Material _material;
+        private float _reach;
+        private float _radius;
         private float _phase;
         private float _heat;
-        private MaterialPropertyBlock _auraBlock;
-        private float _diameter;
         private float _pulse;
-        private float _ringWidth;
-        private Color _ringColor;
-        private float _auraLevel;
-        private float _time;
+        private Vector3 _previousPosition;
+        private Vector2 _lean;
 
+        // Called again every frame in the Editor so radii can be tuned live.
         public void Apply(HoleSettings settings)
         {
-            _diameter = 2f * settings.VisualRadius;
-            BuildRing(_captureRing, settings.CaptureRadius);
-            BuildRing(_guideRing, settings.VisualRadius * _guideRingScale);
-            ApplyScale();
+            _reach = settings.CaptureRadius;
+            _radius = settings.VisualRadius;
+            _quad.transform.localScale = new Vector3(2f * _reach, 2f * _reach, 1f);
         }
 
-        private void Awake()
+        private void Awake() => _material = _quad.material;
+
+        private void OnDestroy()
         {
-            _ringWidth = _captureRing.widthMultiplier;
-            _ringColor = _captureRing.startColor;
-            _auraBlock = new MaterialPropertyBlock();
-            _discBlock = new MaterialPropertyBlock();
-            _discRenderer = _disc.GetComponent<Renderer>();
-            _discBlock.SetFloat(QuadScaleId, DiscQuadScale);
+            Destroy(_material);
+            Shader.SetGlobalVector(HoleId, Vector4.zero); // the Editor keeps globals after Play Mode
         }
 
-        // comboLevel: 0 at x1 .. 1 at the max multiplier.
-        public void Tick(int consumedThisFrame, bool decorative, Color comboColor, float comboLevel, float deltaTime)
+        // accent: combo colour. comboLevel: 0 at x1 .. 1 at the max multiplier.
+        public void Tick(int consumedThisFrame, bool decorative, Color accent, float comboLevel, float deltaTime)
         {
-            _time += deltaTime;
-            TickAura(decorative ? comboLevel : 0f, comboColor, deltaTime);
-            TickDisc(decorative ? consumedThisFrame : 0, decorative, deltaTime);
-
-            _pulse = decorative ? Mathf.Min(_maxPulse, _pulse + consumedThisFrame * _pulsePerFragment) : 0f;
-            _pulse *= Mathf.Exp(-_pulseDecay * deltaTime);
-            ApplyScale();
-
-            float flash = _maxPulse > 0f ? _pulse / _maxPulse : 0f;
-            _captureRing.widthMultiplier = _ringWidth * (1f + _ringFlashWidth * flash);
-            Color color = Color.Lerp(_ringColor, comboColor, flash);
-            color.a = Mathf.Lerp(_ringColor.a, 1f, flash);
-            _captureRing.startColor = _captureRing.endColor = color;
-        }
-
-        private void TickDisc(int consumed, bool decorative, float deltaTime)
-        {
+            int consumed = decorative ? consumedThisFrame : 0;
             _heat = Mathf.Min(1f, _heat + consumed * _heatPerFragment) * Mathf.Exp(-_heatDecay * deltaTime);
-            // Accumulated here instead of time * speed in the shader: a speed change must not jump the spiral.
+            _pulse = Mathf.Min(_maxPulse, _pulse + consumed * _pulsePerFragment) * Mathf.Exp(-_pulseDecay * deltaTime);
+            // Accumulated here instead of time * speed in the shader: a speed change must not jump the pattern.
             if (decorative)
-                _phase += (_spinSpeed + _heatSpin * _heat) * deltaTime;
-            _discBlock.SetFloat(PhaseId, _phase);
-            _discBlock.SetFloat(HeatId, _heat);
-            _discRenderer.SetPropertyBlock(_discBlock);
+                _phase += (_flowSpeed + _heatFlow * _heat) * deltaTime;
+            TickLean(deltaTime);
+
+            Vector3 position = transform.position;
+            Shader.SetGlobalVector(HoleId, new Vector4(position.x, position.y, _reach));
+            Color glow = Color.Lerp(_glowColor, accent, comboLevel);
+            float strength = decorative ? Mathf.Lerp(_glowStrength.x, _glowStrength.y, _heat) : 0f;
+            Shader.SetGlobalVector(GlowId, glow.linear * strength);
+
+            _material.SetFloat(DiscRadiusId, _radius * (1f + _pulse));
+            _material.SetFloat(PhaseId, _phase);
+            _material.SetFloat(HeatId, _heat);
+            _material.SetVector(LeanId, _lean);
+            _material.SetColor(AccentColorId, glow);
         }
 
-        private void TickAura(float comboLevel, Color color, float deltaTime)
+        private void TickLean(float deltaTime)
         {
-            _auraLevel = Mathf.Lerp(_auraLevel, comboLevel, 1f - Mathf.Exp(-6f * deltaTime));
-            bool visible = _auraLevel > 0.01f;
-            _aura.enabled = visible;
-            if (!visible)
+            Vector2 moved = transform.position - _previousPosition;
+            _previousPosition = transform.position;
+            if (deltaTime <= 0f)
                 return;
-
-            float throb = comboLevel >= 1f ? 0.06f * Mathf.Sin(_time * 12f) : 0f;
-            float size = _diameter * Mathf.Lerp(_auraSize.x, _auraSize.y, _auraLevel) * (1f + _pulse + throb);
-            _aura.transform.localScale = new Vector3(size, size, 1f);
-            color.a = _auraAlpha * _auraLevel;
-            _auraBlock.SetColor(ColorId, color);
-            _aura.SetPropertyBlock(_auraBlock);
-        }
-
-        private void ApplyScale()
-        {
-            float size = _diameter * DiscQuadScale * (1f + _pulse);
-            _disc.localScale = new Vector3(size, size, 1f);
-        }
-
-        private void BuildRing(LineRenderer ring, float radius)
-        {
-            ring.useWorldSpace = false;
-            ring.loop = true;
-            ring.positionCount = _ringSegments;
-            for (int i = 0; i < _ringSegments; i++)
-            {
-                float angle = i * (2f * Mathf.PI / _ringSegments);
-                ring.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, RingDepthOffset));
-            }
+            Vector2 target = Vector2.ClampMagnitude(moved * (_leanPerSpeed / deltaTime), _maxLean);
+            _lean = Vector2.Lerp(_lean, target, 1f - Mathf.Exp(-_leanSharpness * deltaTime));
         }
     }
 }

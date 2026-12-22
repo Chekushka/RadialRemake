@@ -84,7 +84,7 @@ namespace Radial.Tests
             var debris = new DebrisSystem(settings, 16);
             int shelfIdx = debris.AddObstacle(shelfObj.transform);
             for (int x = -3; x <= 3; x++)
-                debris.AddFragment(shelfIdx, new Vector2(x * 0.22f, 0f), 0f, 0.11f, 0);
+                debris.AddFragment(shelfIdx, new Vector2(x * 0.22f, 0f), 0f, 0.11f);
 
             ballObj.transform.position = new Vector3(0f, 1.0f, 0f);
             InvokeAwake(ball);

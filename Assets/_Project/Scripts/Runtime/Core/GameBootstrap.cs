@@ -43,11 +43,14 @@ namespace Radial.Core
 
         [Header("Debris")]
         [SerializeField] private DebrisSettings _debrisSettings;
+        [Tooltip("Intact obstacles; cloned once per palette colour.")]
         [SerializeField] private Material _fragmentMaterial;
+        [Tooltip("Same shader with _CHIPS on.")]
+        [SerializeField] private Material _chipMaterial;
 
         [Header("UI")]
         [SerializeField] private GameHud _hud;
-        [Tooltip("Spiral spin, pulses, shake, hit-stop, particles. Off = check that debris motion alone reads (spec §9). V toggles in dev builds.")]
+        [Tooltip("Streams, glow, pulses, shake, hit-stop, particles. Off = check that debris motion alone reads (spec §9). V toggles in dev builds.")]
         [SerializeField] private bool _decorativeEffects = true;
 
         [Header("Feel")]
@@ -55,7 +58,7 @@ namespace Radial.Core
         [SerializeField] private FeedbackEffects _effects;
         [SerializeField] private ScorePopups _popups;
         [SerializeField] private BalloonView _balloonView;
-        [SerializeField] private SkyBackdrop _sky;
+        [SerializeField] private BackWall _wall;
         [SerializeField] private GameAudio _audio;
 
         private readonly GameSession _session = new();
@@ -63,8 +66,6 @@ namespace Radial.Core
         private ScoreCounter _score;
         private Material[] _obstacleMaterials;
         private Vector3 _cameraRest;
-        private float _cameraStartY;
-        private float _cameraEndY;
         private int _firstLevel;
         private readonly List<BlockDefinition> _blocks = new();
         private GameObject _levelRoot;
@@ -91,7 +92,8 @@ namespace Radial.Core
             float halfHeight = HoleController.VisibleHalfExtents(_camera).y;
             _cameraAboveBalloon = halfHeight * (1f - 2f * _balloonScreenHeight);
 
-            // One material per palette colour, shared by whole meshes and their pieces (keeps batches few).
+            _fragmentRenderer = new FragmentRenderer(_chipMaterial);
+            // One material per palette colour, shared by all intact obstacles of that colour.
             _obstacleMaterials = new Material[Mathf.Max(1, _debrisSettings.ObstacleColors.Length)];
             for (int i = 0; i < _obstacleMaterials.Length; i++)
             {
@@ -186,11 +188,8 @@ namespace Radial.Core
             _debris = new DebrisSystem(_debrisSettings, capacity);
             _debris.ObstacleBroken += OnObstacleBroken;
             _debris.Detached += OnFragmentDetached;
-            _fragmentRenderer = new FragmentRenderer(capacity);
 
-            _cameraStartY = _balloonStart.y + _cameraAboveBalloon;
-            _cameraEndY = _finishY + _cameraAboveBalloon;
-            _sky.Build(_cameraStartY, _cameraEndY, levelNumber);
+            _wall.Build(_balloonStart.y + _cameraAboveBalloon, _finishY + _cameraAboveBalloon);
 
             _hud.SetLevel(levelNumber);
             _score.StartLevel();
@@ -232,9 +231,10 @@ namespace Radial.Core
                 _balloon.Tick(dt);
             FollowBalloon();
             _hole.Tick(playing ? drag : Vector2.zero, realDt);
-            float halfHeight = HoleController.VisibleHalfExtents(_camera).y;
-            float cameraTopY = _camera.transform.position.y + halfHeight;
-            float cameraBottomY = _camera.transform.position.y - halfHeight;
+            Vector2 viewCenter = _camera.transform.position;
+            Vector2 viewHalfSize = HoleController.VisibleHalfExtents(_camera);
+            float cameraTopY = viewCenter.y + viewHalfSize.y;
+            float cameraBottomY = viewCenter.y - viewHalfSize.y;
             foreach (ObstacleMotion motion in _motions)
                 motion.Tick(cameraTopY, dt);
             FallingObstacle.StepAll(_falling, _solids, _debris, cameraTopY, cameraBottomY, dt);
@@ -253,11 +253,11 @@ namespace Radial.Core
             TickFeedback(playing, dt, realDt);
 
             using (RenderMarker.Auto())
-                _fragmentRenderer.Render(_debris);
+                _fragmentRenderer.Render(_debris, viewCenter, viewHalfSize);
             Shader.SetGlobalFloat(DecorId, _decorativeEffects ? 1f : 0f);
             float progress = Mathf.InverseLerp(_balloonStart.y, _finishY, _balloon.Position.y);
             _hud.SetProgress(progress);
-            _sky.Tick(progress, Time.time);
+            _wall.Tick(progress);
             if (_finishLine != null)
                 _finishLine.Tick(Time.time);
 #if UNITY_EDITOR

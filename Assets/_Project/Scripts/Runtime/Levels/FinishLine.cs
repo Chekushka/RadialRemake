@@ -43,11 +43,11 @@ namespace Radial.Levels
         [SerializeField] private float _swayDegrees = 4.5f;
         [SerializeField] private DecorBalloon[] _balloons =
         {
-            new() { Offset = new Vector3(-2.7f, 1.5f, 1.4f), Scale = 0.85f, Color = new Color(0.18f, 0.62f, 0.98f), Phase = 0.0f },
-            new() { Offset = new Vector3(2.8f, 1.9f, 1.6f), Scale = 0.90f, Color = new Color(1.00f, 0.78f, 0.12f), Phase = 1.4f },
-            new() { Offset = new Vector3(-1.55f, 3.2f, 2.8f), Scale = 0.74f, Color = new Color(0.68f, 0.36f, 0.96f), Phase = 2.6f },
-            new() { Offset = new Vector3(1.75f, 3.6f, 3.1f), Scale = 0.76f, Color = new Color(0.20f, 0.82f, 0.48f), Phase = 3.9f },
-            new() { Offset = new Vector3(0.15f, 4.4f, 3.9f), Scale = 0.68f, Color = new Color(0.98f, 0.40f, 0.68f), Phase = 5.1f },
+            new() { Offset = new Vector3(-2.7f, 1.5f, 0.6f), Scale = 0.85f, Color = new Color(0.18f, 0.62f, 0.98f), Phase = 0.0f },
+            new() { Offset = new Vector3(2.8f, 1.9f, 0.7f), Scale = 0.90f, Color = new Color(1.00f, 0.78f, 0.12f), Phase = 1.4f },
+            new() { Offset = new Vector3(-1.55f, 3.2f, 1f), Scale = 0.74f, Color = new Color(0.68f, 0.36f, 0.96f), Phase = 2.6f },
+            new() { Offset = new Vector3(1.75f, 3.6f, 1.1f), Scale = 0.76f, Color = new Color(0.20f, 0.82f, 0.48f), Phase = 3.9f },
+            new() { Offset = new Vector3(0.15f, 4.4f, 1.3f), Scale = 0.68f, Color = new Color(0.98f, 0.40f, 0.68f), Phase = 5.1f },
         };
 
         private Mesh _dashesMesh;
@@ -175,7 +175,7 @@ namespace Radial.Levels
                 _clonedMaterials.Add(tinted);
                 mats[colorSlot] = tinted;
                 renderer.sharedMaterials = mats;
-                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.shadowCastingMode = ShadowCastingMode.On;
                 renderer.receiveShadows = false;
             }
         }

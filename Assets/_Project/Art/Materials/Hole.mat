@@ -8,64 +8,39 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Hole
-  m_Shader: {fileID: 4800000, guid: 3d8e84667cbb23e47931752fca2ebb1b, type: 3}
+  m_Shader: {fileID: 4800000, guid: 92d5268d39ce7fd4b9b54cae6b46c86f, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
   m_InvalidKeywords: []
   m_LightmapFlags: 4
-  m_EnableInstancingVariants: 1
+  m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
-  disabledShaderPasses:
-  - MOTIONVECTORS
+  disabledShaderPasses: []
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs:
-    - _BaseMap:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _MainTex:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
+    m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _AddPrecomputedVelocity: 0
-    - _AlphaClip: 0
-    - _AlphaToMask: 0
-    - _ArmWidth: 0.34
     - _Arms: 4
-    - _Blend: 0
-    - _BlendOp: 0
-    - _Cull: 2
-    - _Cutoff: 0.5
-    - _DstBlend: 0
-    - _DstBlendAlpha: 0
+    - _DiscRadius: 0.65
     - _Heat: 0
+    - _Perspective: 1.4
     - _Phase: 0
-    - _QuadScale: 1.7
-    - _QueueOffset: 0
-    - _RimWidth: 0.06
-    - _SampleGI: 0
-    - _SpinSpeed: -0.5
-    - _SrcBlend: 1
-    - _SrcBlendAlpha: 1
-    - _Surface: 0
-    - _Twist: 1.1
-    - _XRMotionVectorsPass: 1
-    - _ZWrite: 1
+    - _RimWidth: 0.09
+    - _StreamAlpha: 0.7
+    - _StreamTwist: 0.22
+    - _Streams: 34
+    - _Twist: 0.9
     m_Colors:
+    - _AccentColor: {r: 1, g: 0.54999995, b: 0.24999997, a: 1}
     - _ArmColor: {r: 1, g: 1, b: 1, a: 1}
-    - _BaseColor: {r: 0.05, g: 0.05, b: 0.06, a: 1}
-    - _Color: {r: 0.049999982, g: 0.049999982, b: 0.059999965, a: 1}
-    - _CoreColor: {r: 0.01, g: 0.008, b: 0.02, a: 1}
-    - _CoronaColor: {r: 0.47999996, g: 0.15999994, b: 1, a: 1}
-    - _DeepColor: {r: 0.34999993, g: 0.17999995, b: 0.85, a: 1}
-    - _RimColor: {r: 1, g: 0.8, b: 0.45, a: 1}
+    - _DeepColor: {r: 0.41999996, g: 0.15999997, b: 0.95, a: 1}
+    - _RimColor: {r: 1.6, g: 1.2, b: 0.75, a: 1}
+    - _StreamColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &531266984431433207

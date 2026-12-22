@@ -29,7 +29,6 @@ namespace Radial.Debris
         public float Age;              // seconds since detach (drives the detach pop)
 
         public short ObstacleIndex;
-        public byte MeshId;
         public FragmentState State;
 
         public readonly bool IsDangerous => State is FragmentState.Attached or FragmentState.Free;

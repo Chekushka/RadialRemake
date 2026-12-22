@@ -19,9 +19,9 @@ visible thickness, instant retry. Bonus: seeded level generator (2 templates).
 | Tool | Use |
 |---|---|
 | Unity **6000.3.31f1** (6.3 LTS) | Required by spec. Do not upgrade. |
-| URP (3D template, Mobile quality tier) | Rendering; lit materials show fragment volume. |
+| URP (3D template, Mobile quality tier) | Rendering; own small shaders (`Art/Shaders`), one sun with a 1024 shadow map. |
 | Input System (`Pointer.current`) | One code path for touch + mouse. No legacy `Input`. |
-| `Graphics.RenderMeshInstanced` | Draws fragments: one shared mesh per fragment shape, GPU instancing. |
+| `Graphics.RenderMeshInstanced` | Draws all chips of the level with one shared prism mesh and one material; each chip's outline is instance data. |
 | ScriptableObjects | Tuning settings, block library, levels, generator templates. |
 | Packages (manifest) | URP 17.3, Input System 1.20, uGUI 2.0 (incl. TMP), Test Framework 1.6, Pipeline 1.2 (Unity CLI bridge), IDE packages. Template extras + Cinemachine removed — camera follow is one line. |
 | uGUI + TextMeshPro | Minimal HUD (progress, retry). No `OnGUI`. |
@@ -34,7 +34,7 @@ visible thickness, instant retry. Bonus: seeded level generator (2 templates).
 - **No DI framework, no UniTask, no Burst/Jobs (yet)** — overkill for 8 h; Burst only if profiling
   on device demands it (record the decision in TASKS).
 - No Z movement anywhere in gameplay. Z only for geometry thickness / render order / visuals
-  (sky layers sit at z > 0).
+  (the back wall sits at z = 2).
 
 ## Core Model (how the game works)
 
@@ -74,8 +74,8 @@ Plain MonoBehaviours + plain C# classes, one composition root. Keep it flat and 
 | `HoleInput` | C# class | Pointer delta → target offset (relative drag, not absolute teleport). |
 | `HoleController` | MonoBehaviour | Moves hole toward target (tunable smoothing), clamps to screen, exposes `Center`. |
 | `DebrisSystem` | C# class | Owns all fragment data arrays; detach / simulate / consume. The heart of the game. |
-| `FragmentRenderer` | C# class | Builds matrices per mesh batch, calls `RenderMeshInstanced`. |
-| `FragmentedObstacle` | MonoBehaviour | Authored obstacle: `Whole` child mesh + baked chip positions + one shared chip mesh. Shows whole mesh until `DebrisSystem.ObstacleBroken`. |
+| `FragmentRenderer` | C# class | Fills instance arrays (matrix, up to 8 outline corners, colour) for on-screen chips, calls `RenderMeshInstanced`. |
+| `FragmentedObstacle` | MonoBehaviour | Authored obstacle: `Whole` child mesh + baked `SlicedShape` (SO: chips and their convex parts, shared by all obstacles of that shape and size). Shows the whole mesh until `DebrisSystem.ObstacleBroken`. |
 | `ObstacleMotion` (`Rotator`, `Mover`) | MonoBehaviour | Deterministic motion (pose = f(time since activation)); activates 2 u before entering view; ticked by `GameBootstrap`. |
 | `FallingObstacle` | MonoBehaviour | Lightweight 2D circular body (gravity, bounce, rolling spin, no PhysX) for falling/rolling destructible balls; collides with solids, other balls, and intact fragments of other obstacles. Ticked by `GameBootstrap` before `DebrisSystem`. |
 | `FinishLine` | MonoBehaviour | Dashed line, "FINISH" label, and 5 gently bobbing differently coloured hot-air balloons positioned at `_finishY`. |
@@ -87,20 +87,21 @@ Plain MonoBehaviours + plain C# classes, one composition root. Keep it flat and 
 | `FeedbackEffects` | MonoBehaviour | Sparks / dust / confetti via `ParticleSystem.Emit(EmitParams)`, capped per frame. |
 | `GameAudio` | MonoBehaviour | Round-robin one-shot voices; frequent SFX rate-limited, eat pitch rises with combo. Clips synthesized by `Tools/generate_sfx.py`. |
 | `BalloonView` | MonoBehaviour | Visual-only life on the balloon's `Visual` child: bob, fear lean from nearest dangerous piece, eyes, cheer. |
-| `SkyBackdrop` | MonoBehaviour | Gradient sky quad + instanced low-poly cloud layers at z > 0 (perspective parallax). `Haze` fades tint and facet shading; keep it low-contrast, nothing here may read as debris. |
+| `HoleView` | MonoBehaviour | Drives `BlackHole.shader` (throat with depth, hot rim, matter streaming in from the edge of the reach) and publishes `_RadialHole` / `_RadialGlow` globals: the wall caves in and obstacles heat up around the hole. |
+| `BackWall` | MonoBehaviour | Static tiled wall at z = 2, the only shadow receiver. Colours follow level progress. `BackWall.shader` bends it into a funnel whose lip is exactly `CaptureRadius` — this replaces the old guide rings. |
 | `LevelBuilder` | static class | Instantiates block prefabs from a `LevelDefinition` stacked along Y (prefab pivot = block bottom centre); returns finish Y. |
 | `LevelProgression` | ScriptableObject | Level N → blocks: static `LevelDefinition`s first, then `LevelGenerator` (seed = N). |
 | `LevelGenerator` (bonus) | static class | Seeded: template → difficulty slots → random block of that category from `BlockLibrary`; repeats templates to the block count. |
-| `WallSlicer` | Editor tool | **Slice** button on `FragmentedObstacle`: X×Y grid of equal unbeveled boxes keeping full thickness, masked by `ObstacleShape` (circle, ring, diamond, triangle, star, sun, heart, X, hexagon, honeycomb); whole mesh = union of kept cells (outer faces only); meshes saved to `Art/Meshes`, dedup by shape + size. Obstacles are 1.2 u thick (solids too). |
+| `WallSlicer` | Editor tool | **Slice** button on `FragmentedObstacle`: takes the exact shape from `ShapeGeometry` (convex polygons per `ObstacleShape`), cuts it with an X×Y grid, joins slivers to a neighbour, bakes a `SlicedShape` + whole mesh into `Art/Meshes` (one asset per shape and size, rewritten in place). Obstacles are 1.2 u thick (solids too). |
 
 **Update order** (single `Update` in `GameBootstrap`, explicit, no per-object `Update` chains):
 input → hole → obstacle motion → debris (detach, simulate, consume) → balloon collision → feedback
-(score, popups, balloon view, shake/hit-stop) → render → sky. World systems use scaled `dt` (hit-stop);
+(score, popups, balloon view, shake/hit-stop) → render → wall. World systems use scaled `dt` (hit-stop);
 hole, HUD and popups use real time so control never stalls.
 
 **Rules:**
-- Level change (win → next) destroys the `Level N` root and rebuilds; `DebrisSystem`/`FragmentRenderer` are
-  recreated with that level's exact capacity. Score is a run: it carries across levels (`ScoreCounter.StartLevel`), best score is **per level** (PlayerPrefs `Radial.BestScore.L<n>`, updated on win and loss); after a loss the next tap replays the **same level** (same blocks/seed, spec §8) as an instant in-place restart, dropping that level's points (`ScoreCounter.RewindLevel`).
+- Level change (win → next) destroys the `Level N` root and rebuilds; `DebrisSystem` is recreated with that
+  level's exact capacity, `FragmentRenderer` is refilled. Score is a run: it carries across levels (`ScoreCounter.StartLevel`), best score is **per level** (PlayerPrefs `Radial.BestScore.L<n>`, updated on win and loss); after a loss the next tap replays the **same level** (same blocks/seed, spec §8) as an instant in-place restart, dropping that level's points (`ScoreCounter.RewindLevel`).
 - Systems talk via direct references set in `GameBootstrap` + C# events on `GameSession`
   (`Lost`, `Won`, `Restarted`). No static singletons, no `FindObjectOfType` at runtime.
 - Tuning values live in ScriptableObjects (`HoleSettings`, `DebrisSettings`), never hard-coded.
@@ -144,7 +145,7 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
   float ConsumeProgress;  // 0..1 shrink progress while Consumed
   float Age;              // seconds since detach
   // Consumed: LocalPosition and Velocity are relative to the hole
-  short ObstacleIndex; byte MeshId;  // MeshId = FragmentRenderer batch id (shared mesh × obstacle colour)
+  short ObstacleIndex;
   FragmentState State;    // Attached / Free / Consumed / Dead
 ```
 - `Consumed` fragments are excluded from balloon collision — spec requirement.
@@ -193,9 +194,8 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
 
 §0–§8 done (hands-on feel pass + on-device profiling pending): `GameBootstrap` loads level N from
 `LevelProgression` (static `Level_01`, then generated from a 13-block library × 2 templates), then runs balloon →
-camera → hole → obstacle motion → falling obstacles → debris → collision (fragments outside capture radius + solids) → feedback → render → sky/finish/HUD.
-Feel pass #3 added score/combo/popups, shake + hit-stop, particles, living balloon with eyes, 3D parallax
-sky, Fredoka font; then realistic balloon (pendulum + burner), synthesized SFX, per-obstacle colours, combo aura; then safe captured fragments (inside `CaptureRadius`), dashed `FinishLine` with coloured balloons, dimmed Win/Lose HUD overlay, and `Block_Brackets` (falling/rolling destructible balls). Level_01 = walls → brackets → spinning star. Win → tap → next level (score carries); loss → game over (level score + level best) → tap → same level again. Hot path 0 B/frame. Dev keys: R retry,
+camera → hole → obstacle motion → falling obstacles → debris → collision (fragments outside capture radius + solids) → feedback → render → wall/finish/HUD.
+Feel pass #3 added score/combo/popups, shake + hit-stop, particles, living balloon with eyes, Fredoka font; then realistic balloon (pendulum + burner), synthesized SFX, per-obstacle colours; then safe captured fragments (inside `CaptureRadius`), dashed `FinishLine` with coloured balloons, dimmed Win/Lose HUD overlay, and `Block_Brackets` (falling/rolling destructible balls); then exact shapes (clean triangles, circles, …), a back wall that catches shadows, and a new hole whose reach is a funnel in that wall. Level_01 = walls → brackets → spinning star. Win → tap → next level (score carries); loss → game over (level score + level best) → tap → same level again. Hot path 0 B/frame. Dev keys: R retry,
 N next level, V decor toggle (also turns off shake, hit-stop and particles). Next: §9 delivery (video, archive, notes). See `TASKS.md`.
 
 ## Gotchas
@@ -223,11 +223,16 @@ N next level, V decor toggle (also turns off shake, hit-stop and particles). Nex
 - Hole is in **camera space**; its world motion includes camera scroll. Debris pulls toward the current
   world `Center`; detach velocity = obstacle point velocity; free motion runs purely in world space (no `HoleGrip`); input is a screen offset.
 - Wall must look seamless before first capture → draw the whole mesh, swap to fragments on first
-  detach. Whole renderer and `FragmentRenderer` must share material + shadow settings (both no shadows)
-  or the swap pops. Don't bevel chips: bevels draw a groove grid on the intact remainder.
+  detach. Whole renderer and `FragmentRenderer` must share shader, colour and shadow settings (both cast,
+  neither receives) or the swap pops. Don't bevel chips: bevels draw a groove grid on the intact remainder.
 - `RenderMeshInstanced`: material needs *Enable GPU Instancing*; `FragmentRenderer` splits draws into
-  ≤1023-instance calls. Fragment meshes are baked at final size (scale 1; shrink only on consume).
+  ≤1023-instance calls. Its prism mesh holds corner *indices*, not positions: it only makes sense with `Chip.mat` (`_CHIPS`).
 - Obstacles may move in XY and rotate around Z only — `DebrisSystem` reads `eulerAngles.z` and ignores scale.
 - `Graphics.RenderMeshInstanced` draws are not visible in Scene/Game view outside Play Mode; the
-  `Whole` mesh shows the intact obstacle when editing. Block prefabs are generated by an eval script
-  (sizes multiple of 0.22 → one shared chip mesh); re-slice via the **Slice** button after resizing.
+  `Whole` mesh shows the intact obstacle when editing. Re-slice via the **Slice** button after resizing, and
+  re-slice every block prefab after changing `WallSlicer` or `ShapeGeometry`.
+- A chip part is convex with at most 8 corners (`ChipOutline`). Concave shapes are several parts per chip; new shapes go into
+  `ShapeGeometry` as convex polygons that share whole edges.
+- Only the back wall receives shadows, so the obstacle shader has no shadow bias. Turning on `receiveShadows` for obstacles gives acne.
+  Camera clip planes are 15–40 and shadow distance is 26 to spend the 1024 map on the visible 22 u; content closer than z = -5 is clipped.
+- The funnel is measured in the hole's plane (z = 0), not on the wall, so its lip matches `CaptureRadius` on screen everywhere.

@@ -35,6 +35,7 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 | Volume pass | Re-sliced all 12 blocks at 1.2 u thickness via WallSlicer, removed old meshes, compared 4 lighting variants in Play Mode captures, applied the chosen one | Asked for more volume (spec §4); chose thicker obstacles + face lighting over stronger tumble / outline bevel |
 | Polish + physics block | Safe `Free` fragments inside `CaptureRadius` (+ tests), HUD `Overlay` dim on win/lose, `FinishLine` (dashed line + label + 5 coloured bobbing balloons), `FallingObstacle` custom 2D solver + `Block_Brackets` prefab/config in library & `Level_01`, verified in EditMode tests (53 green) and Play Mode captures | Asked for safe captured pieces, finish marker with balloons, dimmed end screen; approved custom 2D brackets-with-balls block & `CaptureRadius` safety boundary |
 | Playthrough video (§9) | Recorded 60 fps 720×1520 H.264 playthrough (`Builds/RadialRemake_Playthrough.mp4`, 45 s) via `Time.captureFramerate = 60` piped to `ffmpeg`: §9 routine with decor off, loss + instant retry, full Level 1 (all 3 blocks + finish), Level 2 preview; verified frames via contact sheets | Requested playthrough video covering all spec requirements |
+| Shadow wall, exact shapes, new hole | Measured wall distance, sun angle and shadow softness on the reference frames; wrote `ShapeGeometry`, outline-aware `WallSlicer`, instanced prism chips, `Obstacle` / `BackWall` / `BlackHole` shaders; re-sliced all 13 blocks; compared captures with the reference and checked that the switch to pieces changes no pixel | Asked to drop the sky for a wall with shadows like in the reference, to replace shapes built from boxes with clean ones, and to make the hole more interesting and its reach rings meaningful |
 
 ## Changes after comparing with the original
 - Removed the tangential swirl force: it made pieces orbit the hole forever; the original pulls them straight in.
@@ -91,6 +92,12 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 - Hands-on feedback (user): still too many, the hole must eat more intensely. A wider search picked `Attraction` 1100, `InfluenceRadius` 2.6,
   `CaptureRadius` 1.95, `Damping` 12. The same 9 s gesture in game now leaves 2 pieces (43, then 20 before) and tears 673 (588, 564).
   Heavy damping keeps the layered peel-off and flight stays above 0.12 s, but pieces now move clearly faster than in the reference.
+- Sky and clouds replaced by a static wall 2 u behind the field (user): every obstacle, flying chip and balloon drops a shadow on it, as in
+  the reference. Biggest gain in depth so far.
+- Shapes are exact now (user): triangles, circles, stars, hearts were grid masks with stepped edges. The grid still cuts them into small chips,
+  but edge chips follow the outline, so the silhouette stays clean while the obstacle is being eaten.
+- The two thin guide circles of the original are gone (user found them unclear). The hole dents the wall instead: whatever is inside the funnel
+  gets torn off, its lip is exactly the capture radius. The white spiral of the original stays, now inside a throat with real depth.
 
 ## Credits
 - "Hot air balloon" by Poly by Google, CC-BY 3.0 (https://poly.pizza/m/8azSIUgP0ow).

@@ -45,8 +45,8 @@ namespace Radial.Tests
         {
             DebrisSystem debris = CreateSystem(2);
             int obstacle = debris.AddObstacle(_obstacle.transform);
-            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f, 0);
-            debris.AddFragment(obstacle, new Vector2(_hole.CaptureRadius + 0.5f, 0f), 0f, 0.1f, 0);
+            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f);
+            debris.AddFragment(obstacle, new Vector2(_hole.CaptureRadius + 0.5f, 0f), 0f, 0.1f);
 
             debris.Tick(new Vector2(-0.1f, 0f), _hole, Dt);
 
@@ -59,7 +59,7 @@ namespace Radial.Tests
         {
             DebrisSystem debris = CreateSystem(1);
             int obstacle = debris.AddObstacle(_obstacle.transform);
-            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f, 0);
+            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f);
 
             Assert.That(debris.OverlapsDangerous(new Vector2(0.45f, 0f), 0.4f, FarAway, _hole.CaptureRadius), Is.True, "attached");
             Assert.That(debris.OverlapsDangerous(new Vector2(0.55f, 0f), 0.4f, FarAway, _hole.CaptureRadius), Is.False, "out of reach");
@@ -83,14 +83,14 @@ namespace Radial.Tests
         public void HotPath_TickCollideRender_AllocatesNothingPerFrame()
         {
             const int Side = 40; // 1600 chips, above one 1023-instance batch
-            var material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { enableInstancing = true };
-            var renderer = new FragmentRenderer(Side * Side);
-            byte mesh = renderer.RegisterBatch(Resources.GetBuiltinResource<Mesh>("Cube.fbx"), material);
+            var material = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/Chip.mat");
+            var renderer = new FragmentRenderer(material);
+            var square = new ChipOutline(new Vector2[] { new(-0.1f, -0.1f), new(0.1f, -0.1f), new(0.1f, 0.1f), new(-0.1f, 0.1f) }, Vector2.zero);
             DebrisSystem debris = CreateSystem(Side * Side);
             int obstacle = debris.AddObstacle(_obstacle.transform);
             for (int y = 0; y < Side; y++)
             for (int x = 0; x < Side; x++)
-                debris.AddFragment(obstacle, new Vector2(x, y) * 0.22f, 0f, 0.11f, mesh);
+                renderer.AddPart(debris.AddFragment(obstacle, new Vector2(x, y) * 0.22f, 0f, 0.11f), square, 1.2f, Color.white);
             debris.ObstacleBroken += _ => { };
 
             void Frame(int i)
@@ -99,7 +99,7 @@ namespace Radial.Tests
                 var hole = new Vector2(4.4f + 4f * Mathf.Sin(i * 0.1f), 0.05f * i);
                 debris.Tick(hole, _hole, Dt);
                 debris.OverlapsDangerous(Vector2.zero, 0.4f, hole, _hole.CaptureRadius);
-                renderer.Render(debris);
+                renderer.Render(debris, hole, new Vector2(4.2f, 8.9f));
             }
 
             for (int i = 0; i < 10; i++)
@@ -109,7 +109,6 @@ namespace Radial.Tests
                 Frame(i);
             long allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
 
-            Object.DestroyImmediate(material);
             Assert.That(allocated, Is.EqualTo(0), "bytes allocated over 190 frames");
         }
 
@@ -118,8 +117,8 @@ namespace Radial.Tests
         {
             DebrisSystem debris = CreateSystem(2);
             int obstacle = debris.AddObstacle(_obstacle.transform);
-            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f, 0);
-            debris.AddFragment(obstacle, new Vector2(0.2f, 0f), 0f, 0.1f, 0);
+            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f);
+            debris.AddFragment(obstacle, new Vector2(0.2f, 0f), 0f, 0.1f);
             int fired = 0;
             debris.ObstacleBroken += _ => fired++;
 
@@ -138,7 +137,7 @@ namespace Radial.Tests
         {
             DebrisSystem debris = CreateSystem(1);
             int obstacle = debris.AddObstacle(_obstacle.transform);
-            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f, 0);
+            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f);
             debris.Tick(FarAway, _hole, Dt);
 
             _obstacle.transform.position = new Vector3(0.1f, 0f, 0f); // 6 units/s at 60 fps
@@ -154,7 +153,7 @@ namespace Radial.Tests
         {
             DebrisSystem debris = CreateSystem(1);
             int obstacle = debris.AddObstacle(_obstacle.transform);
-            debris.AddFragment(obstacle, new Vector2(1f, 0f), 0f, 0.1f, 0);
+            debris.AddFragment(obstacle, new Vector2(1f, 0f), 0f, 0.1f);
 
             _obstacle.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
             debris.Tick(FarAway, _hole, Dt);
@@ -238,7 +237,7 @@ namespace Radial.Tests
         {
             DebrisSystem debris = CreateSystem(1);
             int obstacle = debris.AddObstacle(_obstacle.transform);
-            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f, 0);
+            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f);
 
             debris.Tick(Vector2.zero, _hole, Dt); // detach
             debris.Tick(Vector2.zero, _hole, Dt); // inside consume radius
@@ -297,7 +296,7 @@ namespace Radial.Tests
             UseShippedSettings();
             DebrisSystem debris = CreateSystem(1);
             int obstacle = debris.AddObstacle(_obstacle.transform);
-            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f, 0);
+            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f);
             var hole = new Vector2(0f, -_hole.CaptureRadius + 0.05f);
 
             int frames = 0;
@@ -349,7 +348,7 @@ namespace Radial.Tests
         {
             DebrisSystem debris = CreateSystem(1);
             int obstacle = debris.AddObstacle(_obstacle.transform);
-            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f, 0);
+            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f);
             debris.Tick(new Vector2(0.1f - _hole.CaptureRadius, 0f), _hole, Dt); // detach
 
             debris.Tick(new Vector2(_hole.CaptureRadius - 0.1f, 0f), _hole, Dt); // both ends of the step are outside the consume radius
@@ -362,7 +361,7 @@ namespace Radial.Tests
         {
             DebrisSystem debris = CreateSystem(1);
             int obstacle = debris.AddObstacle(_obstacle.transform);
-            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f, 0);
+            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f);
             var hole = new Vector2(0.1f - _hole.CaptureRadius, 0f);
             for (int i = 0; i < 60 && debris.Fragments[0].State != FragmentState.Consumed; i++)
                 debris.Tick(hole, _hole, Dt);
@@ -394,7 +393,7 @@ namespace Radial.Tests
             int obstacle = debris.AddObstacle(_obstacle.transform);
             for (int y = 0; y < rows; y++)
             for (int x = 0; x < columns; x++)
-                debris.AddFragment(obstacle, new Vector2(x - 0.5f * (columns - 1), y - 0.5f * (rows - 1)) * Cell, 0f, 0.5f * Cell, 0);
+                debris.AddFragment(obstacle, new Vector2(x - 0.5f * (columns - 1), y - 0.5f * (rows - 1)) * Cell, 0f, 0.5f * Cell);
             return debris;
         }
 
