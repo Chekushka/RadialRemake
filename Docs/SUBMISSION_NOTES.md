@@ -65,6 +65,9 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
   the original, and nothing competes with the debris.
 - New hole look (still the original's white spiral, now with depth): arms stream inward and sink into a dark throat, hot rim,
   violet corona; spin and heat follow the amount being eaten. Score popups slightly smaller and translucent.
+- Hands-on feedback (user): too many pieces stayed behind when the hole was snatched away (about a quarter at 40 u/s). Freshly
+  torn pieces now get a 0.7 s "leash" with a 5 u pull reach, then drop back to the short reach, so they are eaten without
+  bringing the endless chase back. Hole trail removed.
 
 ## Credits
 - "Hot air balloon" by Poly by Google, CC-BY 3.0 (https://poly.pizza/m/8azSIUgP0ow).

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Radial.Hole
 {
-    // Spiral disc (procedural shader on a quad, spins faster and glows hotter while eating) + capture ring + inner guide ring + combo aura + motion trail.
+    // Spiral disc (procedural shader on a quad, spins faster and glows hotter while eating) + capture ring + inner guide ring + combo aura.
     public sealed class HoleView : MonoBehaviour
     {
         private const float RingDepthOffset = -0.01f;
@@ -32,13 +32,11 @@ namespace Radial.Hole
         [Tooltip("Capture ring widens and takes the combo colour while eating.")]
         [SerializeField, Min(0f)] private float _ringFlashWidth = 2.5f;
 
-        [Header("Combo aura + trail (decorative)")]
+        [Header("Combo aura (decorative)")]
         [Tooltip("Soft glow quad behind the disc; grows and brightens with the combo, throbs at max.")]
         [SerializeField] private Renderer _aura;
         [SerializeField] private Vector2 _auraSize = new(1.5f, 2.6f);
         [SerializeField, Range(0f, 1f)] private float _auraAlpha = 0.6f;
-        [SerializeField] private TrailRenderer _trail;
-        [SerializeField, Range(0f, 1f)] private float _trailAlpha = 0.45f;
 
         private static readonly int ColorId = Shader.PropertyToID("_Color");
         private static readonly int PhaseId = Shader.PropertyToID("_Phase");
@@ -75,21 +73,12 @@ namespace Radial.Hole
             _discBlock.SetFloat(QuadScaleId, DiscQuadScale);
         }
 
-        // Teleports (retry) would otherwise draw a streak across the screen.
-        public void ClearTrail() => _trail.Clear();
-
         // comboLevel: 0 at x1 .. 1 at the max multiplier.
         public void Tick(int consumedThisFrame, bool decorative, Color comboColor, float comboLevel, float deltaTime)
         {
             _time += deltaTime;
             TickAura(decorative ? comboLevel : 0f, comboColor, deltaTime);
             TickDisc(decorative ? consumedThisFrame : 0, decorative, deltaTime);
-            _trail.emitting = decorative;
-            Color trail = comboColor;
-            trail.a = _trailAlpha;
-            _trail.startColor = trail;
-            trail.a = 0f;
-            _trail.endColor = trail;
 
             _pulse = decorative ? Mathf.Min(_maxPulse, _pulse + consumedThisFrame * _pulsePerFragment) : 0f;
             _pulse *= Mathf.Exp(-_pulseDecay * deltaTime);

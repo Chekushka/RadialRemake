@@ -288,6 +288,21 @@ namespace Radial.Tests
             Assert.That(eaten, Is.GreaterThan(0.85f * detached), $"Only {eaten} of {detached} pieces eaten.");
         }
 
+        [TestCase(40f)]
+        [TestCase(60f)]
+        public void Tick_HoleSnatchedAwayStillEatsWhatItToreOff(float speed)
+        {
+            UseShippedSettings();
+            DebrisSystem debris = CreateWall(38, 10);
+            Vector2 away = new Vector2(-0.6f, -0.8f);
+
+            for (int frame = 0; frame < 60; frame++)
+                debris.Tick(away * Mathf.Min(Mathf.Max(0, frame - 3) * speed * Dt, 5f), _hole, Dt);
+
+            Count(debris, out int detached, out int eaten, out _);
+            Assert.That(eaten, Is.GreaterThan(0.95f * detached), $"Only {eaten} of {detached} pieces eaten.");
+        }
+
         [Test]
         public void Integrate_PieceOutOfReachStopsNearby()
         {
@@ -378,6 +393,7 @@ namespace Radial.Tests
             Velocity = velocity,
             Mass = 1f,
             Scale = 1f,
+            Age = 10f, // leash has run out
             State = FragmentState.Free,
         };
     }

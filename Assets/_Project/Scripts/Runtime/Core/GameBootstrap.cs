@@ -326,7 +326,6 @@ namespace Radial.Core
             _balloon.ResetTo(_balloonStart);
             FollowBalloon(); // hole lives in camera space, so the camera must be placed first
             _hole.ResetTo(_holeStartOffset);
-            _holeView.ClearTrail();
             foreach (ObstacleMotion motion in _motions)
                 motion.ResetMotion(); // before Register, so attached pieces start from the initial pose
             foreach (FallingObstacle falling in _falling)

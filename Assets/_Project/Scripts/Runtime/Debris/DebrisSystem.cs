@@ -121,7 +121,6 @@ namespace Radial.Debris
                     case FragmentState.Free:
                         Vector2 startOffset = f.Position - previousHoleCenter;
                         Integrate(ref f, holeCenter, holeVelocity, _settings, hole.ConsumeRadius, dt);
-                        f.Age += dt;
                         f.Scale = DetachScale(f.Age, _settings.DetachPop, _settings.DetachPopDuration);
                         // Swept in the hole's frame: a fast hole can jump over a piece between two frames.
                         Vector2 closest = ClosestToOrigin(startOffset, f.Position - holeCenter);
@@ -242,7 +241,7 @@ namespace Radial.Debris
         {
             Vector2 toHole = holeCenter - f.Position;
             float distance = toHole.magnitude;
-            float pull = Pull(distance, consumeRadius, s.InfluenceRadius);
+            float pull = Pull(distance, consumeRadius, Reach(f.Age, s));
             // Purely central pull: damping then always bleeds angular momentum, so no stable orbit can form.
             if (distance > 1e-4f)
                 f.Velocity += toHole * (s.Attraction * pull / (f.Mass * distance) * dt);
@@ -256,6 +255,7 @@ namespace Radial.Debris
             if (speedSq > s.MaxSpeed * s.MaxSpeed)
                 f.Velocity *= s.MaxSpeed / Mathf.Sqrt(speedSq);
 
+            f.Age += dt;
             f.AngularVelocity *= Mathf.Exp(-s.SpinDamping * dt);
             f.Position += f.Velocity * dt;
             f.Rotation += f.AngularVelocity * dt;
@@ -265,6 +265,14 @@ namespace Radial.Debris
         // 1 at the consume radius and inside, 0 at the influence radius; strongest close to the hole.
         public static float Pull(float distance, float consumeRadius, float influenceRadius) =>
             Mathf.Sqrt(Mathf.InverseLerp(influenceRadius, consumeRadius, distance));
+
+        // A freshly torn piece is on a long leash, so a hole snatched away still eats what it tore off.
+        // The leash runs out: a permanent long reach would make debris orbit a circling hole.
+        public static float Reach(float age, DebrisSettings s)
+        {
+            float t = Mathf.Clamp01(age / s.LeashDuration);
+            return Mathf.Lerp(s.LeashRadius, s.InfluenceRadius, t * t);
+        }
 
         public static Vector2 ClosestToOrigin(Vector2 from, Vector2 to)
         {

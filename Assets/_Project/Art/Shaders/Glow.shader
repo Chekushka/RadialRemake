@@ -1,12 +1,10 @@
-// Soft alpha-blended glow for quads, particles and trails: vertex colour x tint x falloff. No textures.
-// _Radial = 1: round blob from the UV centre (aura, wind streaks). 0: fades across the width only (trails).
+// Soft round alpha-blended glow for quads: tint x falloff from the UV centre. No textures.
 Shader "Radial/Glow"
 {
     Properties
     {
         _Color ("Tint", Color) = (1, 1, 1, 1)
         _Power ("Falloff Power", Range(0.5, 6)) = 2
-        _Radial ("Radial (1) / Across Width (0)", Float) = 1
     }
 
     SubShader
@@ -26,21 +24,18 @@ Shader "Radial/Glow"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
                 half _Power;
-                half _Radial;
             CBUFFER_END
 
             struct Attributes
             {
                 float4 positionOS : POSITION;
                 float2 uv : TEXCOORD0;
-                half4 color : COLOR;
             };
 
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
                 float2 uv : TEXCOORD0;
-                half4 color : COLOR;
             };
 
             Varyings vert(Attributes input)
@@ -48,17 +43,14 @@ Shader "Radial/Glow"
                 Varyings output;
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 output.uv = input.uv;
-                output.color = input.color;
                 return output;
             }
 
             half4 frag(Varyings input) : SV_Target
             {
-                float2 c = input.uv * 2.0 - 1.0;
-                half d = _Radial > 0.5 ? length(c) : abs(c.y);
+                half d = length(input.uv * 2.0 - 1.0);
                 half falloff = pow(saturate(1.0 - d), _Power);
-                half4 color = input.color * _Color;
-                return half4(color.rgb, color.a * falloff);
+                return half4(_Color.rgb, _Color.a * falloff);
             }
             ENDHLSL
         }

@@ -52,7 +52,8 @@ Obstacles ── own N fragments; fragment state machine:
 Debris force model (per Free fragment, per frame, XY only):
 ```
 d    = holeCenter - pos            // CURRENT hole center, never a stored path
-pull = sqrt(1 at ConsumeRadius .. 0 at InfluenceRadius)   // short reach, strongest at the rim
+reach = LeashRadius right after detach, shrinking to InfluenceRadius over LeashDuration  // a snatched-away hole still eats what it tore off
+pull = sqrt(1 at ConsumeRadius .. 0 at reach)   // strongest at the rim
 a    = Attraction * pull * dir(d) / mass  // purely central — no tangential term
 drag = lerp(StrayDamping, Damping, pull)  // pieces left behind stop, pieces near the hole keep inertia
 ref  = holeVelocity * HoleGrip * pull     // drag frame: world far away, partly the moving hole near the rim
@@ -195,7 +196,7 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
 `LevelProgression` (static `Level_01`, then generated from a 13-block library × 2 templates), then runs balloon →
 camera → hole → obstacle motion → falling obstacles → debris → collision (fragments outside capture radius + solids) → feedback → render → sky/finish/HUD.
 Feel pass #3 added score/combo/popups, shake + hit-stop, particles, living balloon with eyes, 3D parallax
-sky, Fredoka font; then realistic balloon (pendulum + burner), synthesized SFX, per-obstacle colours, hole trail, combo aura; then safe captured fragments (inside `CaptureRadius`), dashed `FinishLine` with coloured balloons, dimmed Win/Lose HUD overlay, and `Block_Brackets` (falling/rolling destructible balls). Level_01 = walls → brackets → spinning star. Win → tap → next level (score carries); loss → game over (level score + level best) → tap → same level again. Hot path 0 B/frame. Dev keys: R retry,
+sky, Fredoka font; then realistic balloon (pendulum + burner), synthesized SFX, per-obstacle colours, combo aura; then safe captured fragments (inside `CaptureRadius`), dashed `FinishLine` with coloured balloons, dimmed Win/Lose HUD overlay, and `Block_Brackets` (falling/rolling destructible balls). Level_01 = walls → brackets → spinning star. Win → tap → next level (score carries); loss → game over (level score + level best) → tap → same level again. Hot path 0 B/frame. Dev keys: R retry,
 N next level, V decor toggle (also turns off shake, hit-stop and particles). Next: §9 delivery (video, archive, notes). See `TASKS.md`.
 
 ## Gotchas
@@ -204,7 +205,7 @@ N next level, V decor toggle (also turns off shake, hit-stop and particles). Nex
   orbits outside the consume radius (fragments circle forever). Vortex look belongs to the hole visual.
 
 - **Keep `InfluenceRadius` just above `CaptureRadius` (≤ ~1.4×).** At 6 u (9 hole radii) debris orbited a circling
-  hole forever. Guarded by `Tick_CirclingHoleDoesNotDragDebrisAlong`, which runs on the shipped settings assets,
+  hole forever. The long `LeashRadius` is safe only because it is time-limited (`LeashDuration`). Guarded by `Tick_CirclingHoleDoesNotDragDebrisAlong`, which runs on the shipped settings assets,
   so a tuning change can fail it on purpose.
 - `ConsumeRadius` = `VisualRadius`: larger makes pieces vanish outside the disc.
 
