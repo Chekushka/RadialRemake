@@ -243,8 +243,10 @@ namespace Radial.Debris
             float distance = toHole.magnitude;
             float pull = Pull(distance, consumeRadius, Reach(f.Age, s));
             // Purely central pull: damping then always bleeds angular momentum, so no stable orbit can form.
+            // It builds up after the tear, so the eye catches the piece coming loose before it is sucked in.
+            float buildUp = Mathf.Clamp01(f.Age / s.PullBuildUp);
             if (distance > 1e-4f)
-                f.Velocity += toHole * (s.Attraction * pull / (f.Mass * distance) * dt);
+                f.Velocity += toHole * (s.Attraction * buildUp * pull / (f.Mass * distance) * dt);
 
             // Near the rim drag acts relative to the moving hole, so a circling hole cannot keep pieces in orbit;
             // out of reach it acts relative to the world, so pieces left behind stop.

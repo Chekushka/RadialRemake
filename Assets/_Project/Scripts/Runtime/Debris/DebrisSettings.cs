@@ -7,22 +7,24 @@ namespace Radial.Debris
     {
         [Header("Attraction")]
         [Tooltip("Acceleration toward the hole for a mass-1 fragment at the consume radius, units/s².")]
-        [SerializeField, Min(0f)] private float _attraction = 500f;
+        [SerializeField, Min(0f)] private float _attraction = 220f;
+        [Tooltip("Seconds for the pull to reach full strength after a piece is torn off. Longer = the flight is easier to follow by eye.")]
+        [SerializeField, Min(0.01f)] private float _pullBuildUp = 0.25f;
         [Tooltip("Pull fades to zero here. Keep it just above the capture radius: a longer reach makes debris chase the hole.")]
         [SerializeField, Min(0f)] private float _influenceRadius = 2.5f;
         [Tooltip("Pull reach right after a piece is torn off; shrinks to the influence radius over the leash duration. Bigger = fewer leftovers after fast moves.")]
-        [SerializeField, Min(0f)] private float _leashRadius = 5f;
+        [SerializeField, Min(0f)] private float _leashRadius = 7f;
         [Tooltip("Seconds until the leash runs out. Longer = debris starts trailing after a circling hole.")]
         [SerializeField, Min(0.01f)] private float _leashDuration = 0.7f;
 
         [Header("Motion")]
         [Tooltip("Velocity damping next to the hole, 1/s. Lower = more inertia and overshoot.")]
-        [SerializeField, Min(0f)] private float _damping = 4f;
+        [SerializeField, Min(0f)] private float _damping = 3f;
         [Tooltip("Velocity damping out of the hole's reach, 1/s. Higher = pieces left behind stop sooner instead of flying at the balloon.")]
         [SerializeField, Min(0f)] private float _strayDamping = 20f;
         [Tooltip("Share of the hole's velocity that drag pulls pieces toward near the rim. 0 = world drag only (pieces orbit a circling hole), 1 = pieces stick to it.")]
         [SerializeField, Range(0f, 1f)] private float _holeGrip = 0.7f;
-        [SerializeField, Min(0.1f)] private float _maxSpeed = 42f;
+        [SerializeField, Min(0.1f)] private float _maxSpeed = 24f;
         [Tooltip("Random relative mass spread (±). Different masses make pieces separate instead of moving as one block.")]
         [SerializeField, Range(0f, 0.9f)] private float _massJitter = 0.28f;
 
@@ -52,9 +54,10 @@ namespace Radial.Debris
 
         [Header("Consume")]
         [Tooltip("Time a piece keeps flying and shrinking inside the disc once consumed, s.")]
-        [SerializeField, Min(0.01f)] private float _consumeDuration = 0.25f;
+        [SerializeField, Min(0.01f)] private float _consumeDuration = 0.3f;
 
         public float Attraction => _attraction;
+        public float PullBuildUp => _pullBuildUp;
         public float InfluenceRadius => _influenceRadius;
         public float LeashRadius => _leashRadius;
         public float LeashDuration => _leashDuration;

@@ -34,7 +34,7 @@ A hot-air balloon rises toward the finish line while the player drags a **black 
 ## Performance & Verification
 
 - **Zero GC allocations per frame** on the hot path (`DebrisSystem.Tick` + `OverlapsDangerous` + `FragmentRenderer.Render`), locked in by an EditMode regression test (1,600 fragments × 190 frames = 0 bytes).
-- **63 passing EditMode tests** (`Assets/_Project/Tests/EditMode/`) covering debris integration, orbit regression, capture safety, hole smoothing/clamping, wall slicing & shape masks, falling-ball ramp/shelf physics, scoring/feel, and generator determinism.
+- **64 passing EditMode tests** (`Assets/_Project/Tests/EditMode/`) covering debris integration, orbit regression, capture safety, hole smoothing/clamping, wall slicing & shape masks, falling-ball ramp/shelf physics, scoring/feel, and generator determinism.
 - Target frame rate explicitly set to **60 fps** for Android (`IL2CPP` + `ARM64`, Mobile URP quality tier).
 
 ---
@@ -73,7 +73,7 @@ All tuning parameters live in ScriptableObjects under `Assets/_Project/Configs/`
 
 ### Running Tests
 
-Open **Window → General → Test Runner → EditMode** and click **Run All** (all 63 tests should pass).
+Open **Window → General → Test Runner → EditMode** and click **Run All** (all 64 tests should pass).
 
 ---
 

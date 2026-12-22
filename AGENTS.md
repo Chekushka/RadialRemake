@@ -54,7 +54,7 @@ Debris force model (per Free fragment, per frame, XY only):
 d    = holeCenter - pos            // CURRENT hole center, never a stored path
 reach = LeashRadius right after detach, shrinking to InfluenceRadius over LeashDuration  // a snatched-away hole still eats what it tore off
 pull = sqrt(1 at ConsumeRadius .. 0 at reach)   // strongest at the rim
-a    = Attraction * pull * dir(d) / mass  // purely central — no tangential term
+a    = Attraction * min(1, age / PullBuildUp) * pull * dir(d) / mass  // purely central — no tangential term
 drag = lerp(StrayDamping, Damping, pull)  // pieces left behind stop, pieces near the hole keep inertia
 ref  = holeVelocity * HoleGrip * pull     // drag frame: world far away, partly the moving hole near the rim
 vel  = ref + (vel + a*dt - ref) * exp(-drag*dt)   ;  clamp |vel| to maxSpeed
@@ -207,6 +207,8 @@ N next level, V decor toggle (also turns off shake, hit-stop and particles). Nex
 - **Keep `InfluenceRadius` just above `CaptureRadius` (≤ ~1.4×).** At 6 u (9 hole radii) debris orbited a circling
   hole forever. The long `LeashRadius` is safe only because it is time-limited (`LeashDuration`). Guarded by `Tick_CirclingHoleDoesNotDragDebrisAlong`, which runs on the shipped settings assets,
   so a tuning change can fail it on purpose.
+- Debris flight must stay followable by eye (≈0.2–0.35 s from tear to rim): raising `Attraction` "to eat faster" makes it
+  invisible. Leftovers after fast moves are fixed by the leash, not by force. Both are guarded by tests.
 - `ConsumeRadius` = `VisualRadius`: larger makes pieces vanish outside the disc.
 
 - New URP shaders show **cyan** in the Editor on first use while variants compile async — not a bug;

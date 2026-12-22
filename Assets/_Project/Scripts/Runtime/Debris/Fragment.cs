@@ -26,7 +26,7 @@ namespace Radial.Debris
         public Vector2 LocalPosition;
         public float LocalRotation;
         public float ConsumeProgress;  // 0..1
-        public float Age;              // seconds since detach (drives the leash and the detach pop)
+        public float Age;              // seconds since detach (drives the pull build-up, the leash and the detach pop)
 
         public short ObstacleIndex;
         public byte MeshId;

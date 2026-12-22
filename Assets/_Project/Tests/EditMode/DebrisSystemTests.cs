@@ -288,6 +288,25 @@ namespace Radial.Tests
             Assert.That(eaten, Is.GreaterThan(0.85f * detached), $"Only {eaten} of {detached} pieces eaten.");
         }
 
+        [Test]
+        public void Tick_PieceFlightIsSlowEnoughToFollowByEye()
+        {
+            UseShippedSettings();
+            DebrisSystem debris = CreateSystem(1);
+            int obstacle = debris.AddObstacle(_obstacle.transform);
+            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f, 0);
+            var hole = new Vector2(0f, -_hole.CaptureRadius + 0.05f);
+
+            int frames = 0;
+            while (debris.Fragments[0].State != FragmentState.Consumed && frames < 120)
+            {
+                debris.Tick(hole, _hole, Dt);
+                frames++;
+            }
+
+            Assert.That(frames * Dt, Is.InRange(0.18f, 0.5f), "Seconds from tearing off to the rim.");
+        }
+
         [TestCase(40f)]
         [TestCase(60f)]
         public void Tick_HoleSnatchedAwayStillEatsWhatItToreOff(float speed)
@@ -371,8 +390,8 @@ namespace Radial.Tests
             return debris;
         }
 
-        // Chasing = torn off a while ago, still not eaten and still flying.
-        private static void Count(DebrisSystem debris, out int detached, out int eaten, out int chasing)
+        // Chasing = the leash has run out, but the piece is still not eaten and still flying.
+        private void Count(DebrisSystem debris, out int detached, out int eaten, out int chasing)
         {
             detached = eaten = chasing = 0;
             foreach (Fragment f in debris.Fragments)
@@ -382,7 +401,7 @@ namespace Radial.Tests
                 detached++;
                 if (f.State != FragmentState.Free)
                     eaten++;
-                else if (f.Age > 0.5f && f.Velocity.magnitude > 2f)
+                else if (f.Age > _settings.LeashDuration + 0.3f && f.Velocity.magnitude > 2f)
                     chasing++;
             }
         }
