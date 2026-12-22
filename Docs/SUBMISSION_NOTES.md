@@ -61,6 +61,8 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
   swept parameters in a Python port and wrote code + tests; the user chose to start with the physics.
 - Calmed the background so debris reads first: clouds fade into the sky, pink floating crystals removed (they looked like
   wall chips).
+- Removed wind entirely (sideways balloon drift, gusts, streaks, ambient loop): the balloon now rises dead straight like in
+  the original, and nothing competes with the debris.
 
 ## Credits
 - "Hot air balloon" by Poly by Google, CC-BY 3.0 (https://poly.pizza/m/8azSIUgP0ow).

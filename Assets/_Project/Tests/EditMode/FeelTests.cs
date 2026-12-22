@@ -1,5 +1,4 @@
 using NUnit.Framework;
-using Radial.Balloon;
 using Radial.Debris;
 using Radial.Feel;
 using UnityEngine;
@@ -90,14 +89,6 @@ namespace Radial.Tests
             var score = new ScoreCounter(_settings);
             score.Add(_settings.FragmentsPerStep * (_settings.MaxMultiplier + 5));
             Assert.That(score.Multiplier, Is.EqualTo(_settings.MaxMultiplier));
-        }
-
-        [Test]
-        public void WindOffset_StaysWithinAmplitude()
-        {
-            var frequencies = new Vector2(0.45f, 1.1f);
-            for (float t = 0f; t < 60f; t += 0.05f)
-                Assert.That(Mathf.Abs(BalloonController.WindOffset(t, 0.35f, frequencies)), Is.LessThanOrEqualTo(0.35f + 1e-5f));
         }
 
         [Test]

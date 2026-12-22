@@ -25,8 +25,8 @@ A hot-air balloon rises toward the finish line while the player drags a **black 
   - After static levels, `LevelGenerator` builds deterministic levels from a 13-block library and 2 difficulty templates (`EasyMediumEasy`, `MediumHardMedium`) seeded by level number.
   - Instant in-place retry on loss (same level, no scene reload); score carries across levels while best score is persisted per level.
 - **Game feel, audio & visuals**
-  - Living balloon (`BalloonView`): deterministic wind drift, damped pendulum sway, burner flares, and eyes tracking threats or the hole.
-  - Score + combo multiplier, camera-relative pooled popups (`ScorePopups`), trauma camera shake + hit-stop (`GameFeel`), capped particle bursts (`FeedbackEffects`), 3D parallax sky (`SkyBackdrop`), and 8 synthesized WAV SFX (`Tools/generate_sfx.py`).
+  - Living balloon (`BalloonView`): straight rise, damped pendulum lean away from threats, burner flares, and eyes tracking threats or the hole.
+  - Score + combo multiplier, camera-relative pooled popups (`ScorePopups`), trauma camera shake + hit-stop (`GameFeel`), capped particle bursts (`FeedbackEffects`), 3D parallax sky (`SkyBackdrop`), and 7 synthesized WAV SFX (`Tools/generate_sfx.py`).
   - Decorative effects toggle (`V` in Editor / dev builds) to inspect raw debris motion per spec §9.
 
 ---
@@ -34,7 +34,7 @@ A hot-air balloon rises toward the finish line while the player drags a **black 
 ## Performance & Verification
 
 - **Zero GC allocations per frame** on the hot path (`DebrisSystem.Tick` + `OverlapsDangerous` + `FragmentRenderer.Render`), locked in by an EditMode regression test (1,600 fragments × 190 frames = 0 bytes).
-- **62 passing EditMode tests** (`Assets/_Project/Tests/EditMode/`) covering debris integration, orbit regression, capture safety, hole smoothing/clamping, wall slicing & shape masks, falling-ball ramp/shelf physics, scoring/feel, and generator determinism.
+- **61 passing EditMode tests** (`Assets/_Project/Tests/EditMode/`) covering debris integration, orbit regression, capture safety, hole smoothing/clamping, wall slicing & shape masks, falling-ball ramp/shelf physics, scoring/feel, and generator determinism.
 - Target frame rate explicitly set to **60 fps** for Android (`IL2CPP` + `ARM64`, Mobile URP quality tier).
 
 ---
@@ -73,7 +73,7 @@ All tuning parameters live in ScriptableObjects under `Assets/_Project/Configs/`
 
 ### Running Tests
 
-Open **Window → General → Test Runner → EditMode** and click **Run All** (all 53 tests should pass).
+Open **Window → General → Test Runner → EditMode** and click **Run All** (all 61 tests should pass).
 
 ---
 

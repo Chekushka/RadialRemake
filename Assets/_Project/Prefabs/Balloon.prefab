@@ -10300,8 +10300,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Radial.Runtime::Radial.Balloon.BalloonController
   _riseSpeed: 2.5
   _collisionRadius: 0.4
-  _windAmplitude: 0.35
-  _windFrequencies: {x: 0.45, y: 1.1}
   _visual: {fileID: 2477462835626643289}
   _popEffect: {fileID: 5590234560740351696}
 --- !u!114 &2630094994031937828
@@ -10326,9 +10324,6 @@ MonoBehaviour:
   _flame: {fileID: 8150324714873354891}
   _swingFrequency: 2.4
   _swingDamping: 0.22
-  _windLean: 14
-  _gustDegrees: 3
-  _gustSpeed: 0.6
   _bobAmplitude: 0.07
   _bobSpeed: 1.8
   _burnLift: 0.12

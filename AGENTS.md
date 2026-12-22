@@ -80,12 +80,12 @@ Plain MonoBehaviours + plain C# classes, one composition root. Keep it flat and 
 | `FallingObstacle` | MonoBehaviour | Lightweight 2D circular body (gravity, bounce, rolling spin, no PhysX) for falling/rolling destructible balls; collides with solids, other balls, and intact fragments of other obstacles. Ticked by `GameBootstrap` before `DebrisSystem`. |
 | `FinishLine` | MonoBehaviour | Dashed line, "FINISH" label, and 5 gently bobbing differently coloured hot-air balloons positioned at `_finishY`. |
 | `SolidObstacle` | MonoBehaviour | Non-destructible dark box (scaled cube); balloon circle-vs-box → lose, also provides circle-vs-box contact for `FallingObstacle`. Hole and debris ignore it. |
-| `BalloonController` | MonoBehaviour | Constant rise + deterministic wind drift (±0.35 u, collision moves with it), collision radius, pop. `GameBootstrap` checks `DebrisSystem.OverlapsDangerous` → `GameSession.Lose()`. (Not `Balloon`: clashes with namespace `Radial.Balloon`.) |
+| `BalloonController` | MonoBehaviour | Constant straight rise, collision radius, pop. `GameBootstrap` checks `DebrisSystem.OverlapsDangerous` → `GameSession.Lose()`. (Not `Balloon`: clashes with namespace `Radial.Balloon`.) |
 | `GameHud` | MonoBehaviour | Progress bar, count-up score, combo label, end message; subscribes to `GameSession` events. |
 | `GameFeel` | C# class | Only owner of camera shake (trauma) and hit-stop (`Time.timeScale`); ticks on real time. |
 | `ScoreCounter` / `ScorePopups` | C# class / MonoBehaviour | +1 per eaten piece × combo multiplier; pooled world-space "+N" texts summed per short window. |
-| `FeedbackEffects` | MonoBehaviour | Sparks / dust / confetti via `ParticleSystem.Emit(EmitParams)`, capped per frame; camera-local wind streaks. |
-| `GameAudio` | MonoBehaviour | Round-robin one-shot voices + wind loop; frequent SFX rate-limited, eat pitch rises with combo. Clips synthesized by `Tools/generate_sfx.py`. |
+| `FeedbackEffects` | MonoBehaviour | Sparks / dust / confetti via `ParticleSystem.Emit(EmitParams)`, capped per frame. |
+| `GameAudio` | MonoBehaviour | Round-robin one-shot voices; frequent SFX rate-limited, eat pitch rises with combo. Clips synthesized by `Tools/generate_sfx.py`. |
 | `BalloonView` | MonoBehaviour | Visual-only life on the balloon's `Visual` child: bob, fear lean from nearest dangerous piece, eyes, cheer. |
 | `SkyBackdrop` | MonoBehaviour | Gradient sky quad + instanced low-poly cloud layers at z > 0 (perspective parallax). `Haze` fades tint and facet shading; keep it low-contrast, nothing here may read as debris. |
 | `LevelBuilder` | static class | Instantiates block prefabs from a `LevelDefinition` stacked along Y (prefab pivot = block bottom centre); returns finish Y. |
@@ -195,7 +195,7 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
 `LevelProgression` (static `Level_01`, then generated from a 13-block library × 2 templates), then runs balloon →
 camera → hole → obstacle motion → falling obstacles → debris → collision (fragments outside capture radius + solids) → feedback → render → sky/finish/HUD.
 Feel pass #3 added score/combo/popups, shake + hit-stop, particles, living balloon with eyes, 3D parallax
-sky, Fredoka font; then realistic balloon (wind drift + pendulum + burner), synthesized SFX, per-obstacle colours, hole trail, combo aura, wind streaks; then safe captured fragments (inside `CaptureRadius`), dashed `FinishLine` with coloured balloons, dimmed Win/Lose HUD overlay, and `Block_Brackets` (falling/rolling destructible balls). Level_01 = walls → brackets → spinning star. Win → tap → next level (score carries); loss → game over (level score + level best) → tap → same level again. Hot path 0 B/frame. Dev keys: R retry,
+sky, Fredoka font; then realistic balloon (pendulum + burner), synthesized SFX, per-obstacle colours, hole trail, combo aura; then safe captured fragments (inside `CaptureRadius`), dashed `FinishLine` with coloured balloons, dimmed Win/Lose HUD overlay, and `Block_Brackets` (falling/rolling destructible balls). Level_01 = walls → brackets → spinning star. Win → tap → next level (score carries); loss → game over (level score + level best) → tap → same level again. Hot path 0 B/frame. Dev keys: R retry,
 N next level, V decor toggle (also turns off shake, hit-stop and particles). Next: §9 delivery (video, archive, notes). See `TASKS.md`.
 
 ## Gotchas

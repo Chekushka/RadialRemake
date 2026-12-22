@@ -10,9 +10,6 @@ namespace Radial.Feel
         [Tooltip("Crumbs puffed off an obstacle when a piece is torn away.")]
         [SerializeField] private ParticleSystem _dust;
         [SerializeField] private ParticleSystem _confetti;
-        [Tooltip("Camera-local streaks falling past behind the play plane: sense of climbing, bent by the wind.")]
-        [SerializeField] private ParticleSystem _windStreaks;
-        [SerializeField, Min(0f)] private float _windStreakDrift = 4f;
 
         [SerializeField, Min(0f)] private float _sparkRadius = 1f;
         [SerializeField, Min(0f)] private float _sparkSpeed = 5f;
@@ -55,13 +52,6 @@ namespace Radial.Feel
                 startColor = color,
             };
             _dust.Emit(emit, 1);
-        }
-
-        // Air moves with the wind that pushes the balloon; the camera doesn't follow X, so streaks drift.
-        public void SetWind(float windVelocity)
-        {
-            ParticleSystem.VelocityOverLifetimeModule velocity = _windStreaks.velocityOverLifetime;
-            velocity.x = windVelocity * _windStreakDrift;
         }
 
         public void Confetti(Vector2 position)

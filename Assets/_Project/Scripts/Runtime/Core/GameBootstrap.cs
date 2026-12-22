@@ -291,10 +291,9 @@ namespace Radial.Core
             }
 
             bool hasThreat = _debris.NearestDangerous(_balloon.Position, _balloonView.AlertRadius, _hole.Center, _holeSettings.CaptureRadius, out Vector2 threat);
-            _balloonView.Tick(_balloon.Velocity.x, hasThreat, threat, _hole.Center - _balloon.Position, dt);
+            _balloonView.Tick(hasThreat, threat, _hole.Center - _balloon.Position, dt);
             float comboLevel = Mathf.InverseLerp(1f, _feedbackSettings.MaxMultiplier, _score.Multiplier);
             _holeView.Tick(consumed, _decorativeEffects, comboColor, comboLevel, realDt);
-            _effects.SetWind(_balloon.Velocity.x);
 
             _feel.Tick(realDt);
             Time.timeScale = _feel.TimeScale;

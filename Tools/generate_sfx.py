@@ -138,21 +138,6 @@ def burner():
     return s * shape
 
 
-def wind_loop():
-    # Ambient wind, seamless loop: slowly modulated band noise, ends cross-faded into the start.
-    d = 6.0
-    fade = int(RATE * 0.5)
-    n = rng.standard_normal(int(RATE * d) + fade)
-    s = lowpass(lowpass(n, 500), 900)
-    t = np.arange(len(s)) / RATE
-    gust = 0.55 + 0.25 * np.sin(2 * np.pi * t / d) + 0.2 * np.sin(2 * np.pi * 3 * t / d + 1.0)
-    s *= gust
-    body, tail = s[:-fade].copy(), s[-fade:]
-    ramp = np.linspace(0, 1, fade)
-    body[:fade] = body[:fade] * ramp + tail * (1 - ramp)
-    return body
-
-
 def main():
     os.makedirs(OUT, exist_ok=True)
     write("Eat.wav", eat(), 0.7)
@@ -162,7 +147,6 @@ def main():
     write("BalloonPop.wav", balloon_pop(), 0.9)
     write("Win.wav", win(), 0.7)
     write("Burner.wav", burner(), 0.5)
-    write("WindLoop.wav", wind_loop(), 0.35)
 
 
 if __name__ == "__main__":

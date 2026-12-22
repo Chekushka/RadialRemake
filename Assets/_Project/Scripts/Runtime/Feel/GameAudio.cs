@@ -2,12 +2,11 @@ using UnityEngine;
 
 namespace Radial.Feel
 {
-    // One-shot SFX on a small round-robin pool of sources + a looping wind bed.
+    // One-shot SFX on a small round-robin pool of sources.
     // Frequent events are rate-limited so a mass swallow reads as a rattle, not a wall of noise.
     public sealed class GameAudio : MonoBehaviour
     {
         [SerializeField] private AudioSource[] _voices;
-        [SerializeField] private AudioSource _wind;
 
         [Header("Clips")]
         [SerializeField] private AudioClip _eat;
@@ -26,7 +25,6 @@ namespace Radial.Feel
         [SerializeField, Range(0f, 1f)] private float _popVolume = 0.9f;
         [SerializeField, Range(0f, 1f)] private float _winVolume = 0.8f;
         [SerializeField, Range(0f, 1f)] private float _burnerVolume = 0.25f;
-        [SerializeField, Range(0f, 1f)] private float _windVolume = 0.35f;
 
         [Header("Rate limits, s")]
         [SerializeField, Min(0f)] private float _eatInterval = 0.05f;
@@ -37,13 +35,6 @@ namespace Radial.Feel
         private int _next;
         private float _lastEat = float.MinValue;
         private float _lastDetach = float.MinValue;
-
-        private void Start()
-        {
-            _wind.loop = true;
-            _wind.volume = _windVolume;
-            _wind.Play();
-        }
 
         public void Eat(int count, int multiplier)
         {

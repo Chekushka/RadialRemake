@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Radial.Balloon
 {
     // Visual-only life on the balloon's Visual child (pivot near the envelope centre, so the basket swings):
-    // a damped pendulum driven by the wind drift, gusts, buoyancy bob, a burner that flares now and then,
+    // a damped pendulum that leans away from threats, buoyancy bob, a burner that flares now and then,
     // eyes that track the hole or the nearest threat. The collision circle on the root never rotates or scales.
     public sealed class BalloonView : MonoBehaviour
     {
@@ -17,11 +17,6 @@ namespace Radial.Balloon
         [Tooltip("Natural swing frequency, rad/s.")]
         [SerializeField, Min(0.1f)] private float _swingFrequency = 2.4f;
         [SerializeField, Range(0f, 1f)] private float _swingDamping = 0.22f;
-        [Tooltip("Tilt per unit of sideways speed: the envelope leads, the basket trails.")]
-        [SerializeField, Min(0f)] private float _windLean = 14f;
-        [Tooltip("Random gust tilt, degrees.")]
-        [SerializeField, Min(0f)] private float _gustDegrees = 3f;
-        [SerializeField, Min(0f)] private float _gustSpeed = 0.6f;
 
         [Header("Buoyancy")]
         [SerializeField, Min(0f)] private float _bobAmplitude = 0.05f;
@@ -97,9 +92,9 @@ namespace Radial.Balloon
             Cheer();
         }
 
-        // windVelocity: the balloon's real sideways speed. threatOffset: balloon -> nearest dangerous piece.
+        // threatOffset: balloon -> nearest dangerous piece.
         // lookOffset: balloon -> what the eyes follow otherwise (the hole).
-        public void Tick(float windVelocity, bool hasThreat, Vector2 threatOffset, Vector2 lookOffset, float deltaTime)
+        public void Tick(bool hasThreat, Vector2 threatOffset, Vector2 lookOffset, float deltaTime)
         {
             if (deltaTime <= 0f)
                 return;
@@ -109,10 +104,8 @@ namespace Radial.Balloon
             float rate = targetFear > _fear ? 12f : 3f; // startles fast, calms slowly
             _fear = Mathf.Lerp(_fear, targetFear, 1f - Mathf.Exp(-rate * deltaTime));
 
-            // Positive Z tips the top left. Wind to the right leans the top right; a threat on the right leans it left.
-            float gust = _gustDegrees * (Mathf.PerlinNoise(_time * _gustSpeed, 3.7f) * 2f - 1f);
-            float fearLean = hasThreat ? Mathf.Sign(threatOffset.x) * _fearLean * _fear : 0f;
-            float target = -_windLean * windVelocity + gust + fearLean;
+            // Positive Z tips the top left: a threat on the right leans it away.
+            float target = hasThreat ? Mathf.Sign(threatOffset.x) * _fearLean * _fear : 0f;
             float w = _swingFrequency;
             _angularVelocity += (-w * w * (_angle - target) - 2f * _swingDamping * w * _angularVelocity) * deltaTime;
             _angle += _angularVelocity * deltaTime;
