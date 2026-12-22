@@ -304,7 +304,7 @@ namespace Radial.Tests
                 frames++;
             }
 
-            Assert.That(frames * Dt, Is.InRange(0.18f, 0.5f), "Seconds from tearing off to the rim.");
+            Assert.That(frames * Dt, Is.InRange(0.12f, 0.5f), "Seconds from tearing off to the rim.");
         }
 
         [TestCase(40f)]

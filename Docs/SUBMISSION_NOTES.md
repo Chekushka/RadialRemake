@@ -71,6 +71,9 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 - Hands-on feedback (user): debris got eaten too fast to see its path. The pull now builds up over 0.25 s after the tear and
   is weaker overall, so a piece visibly comes loose, arcs and streams in (0.08 s -> about 0.2-0.3 s of flight), while the
   leash still collects it after a fast snatch.
+- Final absorption values set by the user in Play Mode: `Attraction` 450, `PullBuildUp` 0.1 s, `LeashRadius` 7.5,
+  `LeashDuration` 0.75 s (0.15 s from tear to rim). AI only trimmed `InfluenceRadius` 2.5 -> 2.3, because a test showed
+  1-3% of the pieces orbiting a tightly circling hole forever with those values.
 
 ## Credits
 - "Hot air balloon" by Poly by Google, CC-BY 3.0 (https://poly.pizza/m/8azSIUgP0ow).

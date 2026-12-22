@@ -7,15 +7,15 @@ namespace Radial.Debris
     {
         [Header("Attraction")]
         [Tooltip("Acceleration toward the hole for a mass-1 fragment at the consume radius, units/s².")]
-        [SerializeField, Min(0f)] private float _attraction = 220f;
+        [SerializeField, Min(0f)] private float _attraction = 450f;
         [Tooltip("Seconds for the pull to reach full strength after a piece is torn off. Longer = the flight is easier to follow by eye.")]
-        [SerializeField, Min(0.01f)] private float _pullBuildUp = 0.25f;
+        [SerializeField, Min(0.01f)] private float _pullBuildUp = 0.1f;
         [Tooltip("Pull fades to zero here. Keep it just above the capture radius: a longer reach makes debris chase the hole.")]
         [SerializeField, Min(0f)] private float _influenceRadius = 2.5f;
         [Tooltip("Pull reach right after a piece is torn off; shrinks to the influence radius over the leash duration. Bigger = fewer leftovers after fast moves.")]
-        [SerializeField, Min(0f)] private float _leashRadius = 7f;
+        [SerializeField, Min(0f)] private float _leashRadius = 7.5f;
         [Tooltip("Seconds until the leash runs out. Longer = debris starts trailing after a circling hole.")]
-        [SerializeField, Min(0.01f)] private float _leashDuration = 0.7f;
+        [SerializeField, Min(0.01f)] private float _leashDuration = 0.75f;
 
         [Header("Motion")]
         [Tooltip("Velocity damping next to the hole, 1/s. Lower = more inertia and overshoot.")]

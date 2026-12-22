@@ -207,7 +207,7 @@ N next level, V decor toggle (also turns off shake, hit-stop and particles). Nex
 - **Keep `InfluenceRadius` just above `CaptureRadius` (≤ ~1.4×).** At 6 u (9 hole radii) debris orbited a circling
   hole forever. The long `LeashRadius` is safe only because it is time-limited (`LeashDuration`). Guarded by `Tick_CirclingHoleDoesNotDragDebrisAlong`, which runs on the shipped settings assets,
   so a tuning change can fail it on purpose.
-- Debris flight must stay followable by eye (≈0.2–0.35 s from tear to rim): raising `Attraction` "to eat faster" makes it
+- Debris flight must stay followable by eye (≥ 0.12 s from tear to rim; the user settled on 0.15 s): raising `Attraction` "to eat faster" makes it
   invisible. Leftovers after fast moves are fixed by the leash, not by force. Both are guarded by tests.
 - `ConsumeRadius` = `VisualRadius`: larger makes pieces vanish outside the disc.
 
