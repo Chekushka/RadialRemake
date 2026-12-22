@@ -7,32 +7,32 @@ namespace Radial.Debris
     {
         [Header("Attraction")]
         [Tooltip("Acceleration toward the hole for a mass-1 fragment at the consume radius, units/s².")]
-        [SerializeField, Min(0f)] private float _attraction = 360f;
+        [SerializeField, Min(0f)] private float _attraction = 150f;
         [Tooltip("Pull fades to zero here. Keep it moderate (~1.5x capture radius) so pieces outside drop off instead of chasing the hole.")]
-        [SerializeField, Min(0f)] private float _influenceRadius = 2.8f;
+        [SerializeField, Min(0f)] private float _influenceRadius = 2.35f;
         [Tooltip("Falloff curve exponent (1 = linear, 2 = quadratic). Higher = gentler peel-off at the outer edge, sharper suction near the rim.")]
         [SerializeField, Range(1f, 3f)] private float _pullExponent = 2f;
 
         [Header("Motion")]
-        [Tooltip("World-space velocity damping everywhere, 1/s. Lower = wider reversal arcs and longer coasting for stragglers.")]
-        [SerializeField, Min(0f)] private float _damping = 3f;
+        [Tooltip("World-space velocity damping everywhere, 1/s. High = pieces peel off in rows and park where the hole leaves them; lower = wider arcs, longer coasting.")]
+        [SerializeField, Min(0f)] private float _damping = 13f;
         [Tooltip("Extra damping applied only to tangential (orbiting) velocity near the rim, scaled by pull. Kills orbits without dragging pieces with the hole.")]
-        [SerializeField, Min(0f)] private float _tangentialDamping = 16f;
+        [SerializeField, Min(0f)] private float _tangentialDamping = 14f;
         [SerializeField, Min(0.1f)] private float _maxSpeed = 45f;
         [Tooltip("Random relative mass spread (±). Different masses make pieces separate instead of moving as one block.")]
-        [SerializeField, Range(0f, 0.9f)] private float _massJitter = 0.28f;
+        [SerializeField, Range(0f, 0.9f)] private float _massJitter = 0.15f;
 
         [Header("Detach")]
         [Tooltip("Random velocity added on detach, units/s.")]
-        [SerializeField, Min(0f)] private float _detachKick = 1f;
+        [SerializeField, Min(0f)] private float _detachKick = 0.3f;
         [Tooltip("Max tumble speed of a free fragment, degrees/s.")]
-        [SerializeField, Min(0f)] private float _maxSpin = 360f;
+        [SerializeField, Min(0f)] private float _maxSpin = 60f;
         [Tooltip("Tumble damping, 1/s. Lets left-behind pieces come to rest instead of spinning forever.")]
-        [SerializeField, Min(0f)] private float _spinDamping = 1f;
+        [SerializeField, Min(0f)] private float _spinDamping = 3f;
         [Tooltip("Out-of-plane tumble speed relative to the in-plane spin. Shows chip thickness; 0 = flat 2D spin like the original.")]
         [SerializeField, Range(0f, 1f)] private float _tumbleRatio = 0.1f;
         [Tooltip("Visual scale bump when a piece tears off (0 = none). Collision radius is unchanged.")]
-        [SerializeField, Range(0f, 1f)] private float _detachPop = 0.35f;
+        [SerializeField, Range(0f, 1f)] private float _detachPop = 0.08f;
         [SerializeField, Min(0.01f)] private float _detachPopDuration = 0.2f;
 
         [Header("Look")]
@@ -48,7 +48,7 @@ namespace Radial.Debris
 
         [Header("Consume")]
         [Tooltip("Time a piece keeps flying and shrinking inside the disc once consumed, s.")]
-        [SerializeField, Min(0.01f)] private float _consumeDuration = 0.1f;
+        [SerializeField, Min(0.01f)] private float _consumeDuration = 0.12f;
 
         public float Attraction => _attraction;
         public float InfluenceRadius => _influenceRadius;

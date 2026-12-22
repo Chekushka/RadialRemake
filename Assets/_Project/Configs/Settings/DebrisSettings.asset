@@ -12,18 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f119ffed5f124f84489808310cca15dc, type: 3}
   m_Name: DebrisSettings
   m_EditorClassIdentifier: Radial.Runtime::Radial.Debris.DebrisSettings
-  _attraction: 420
-  _influenceRadius: 2.8
+  _attraction: 150
+  _influenceRadius: 2.35
   _pullExponent: 2
-  _damping: 3
-  _tangentialDamping: 16
+  _damping: 13
+  _tangentialDamping: 14
   _maxSpeed: 45
-  _massJitter: 0.28
-  _detachKick: 0.9
-  _maxSpin: 360
-  _spinDamping: 1.25
+  _massJitter: 0.15
+  _detachKick: 0.3
+  _maxSpin: 60
+  _spinDamping: 3
   _tumbleRatio: 0.1
-  _detachPop: 0.35
+  _detachPop: 0.08
   _detachPopDuration: 0.18
   _obstacleColors:
   - {r: 1, g: 0.55, b: 0.5, a: 1}
@@ -31,4 +31,4 @@ MonoBehaviour:
   - {r: 0.5, g: 0.85, b: 0.95, a: 1}
   - {r: 0.75, g: 0.6, b: 0.95, a: 1}
   - {r: 0.55, g: 0.9, b: 0.6, a: 1}
-  _consumeDuration: 0.1
+  _consumeDuration: 0.12

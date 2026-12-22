@@ -61,7 +61,7 @@ pos  += vel*dt ; rot += angVel*dt
 ```
 Consume test is swept in the hole's frame (a fast hole can jump over a piece between frames).
 Initial velocity on detach = obstacle point velocity (+ small random kick). Inertia must be visible:
-after a sharp hole reversal debris keeps flying, then arcs back. **Never** lerp debris to the finger.
+after a sharp hole reversal debris keeps flying briefly, then arcs back or parks if the hole is gone. **Never** lerp debris to the finger.
 
 ## Architecture
 
@@ -205,6 +205,9 @@ N next level, V decor toggle (also turns off shake, hit-stop and particles). Nex
 
 - **Keep `InfluenceRadius` moderate (≤ ~1.6× `CaptureRadius`) and convex (`PullExponent` ≥ 1.5).** A wide/flat pull (or long leash) drags debris across the screen and lets pieces orbit a circling hole; tangential damping near the rim kills orbits in world space without needing `HoleGrip` or `StrayDamping`. Guarded by `Tick_CirclingHoleDoesNotDragDebrisAlong` and `Integrate_KeepsMomentumRightAfterHoleReversal`, which run on the shipped settings assets.
 - Debris flight must stay followable by eye (≥ 0.12 s from tear to rim; tuned to 0.15 s): the convex falloff keeps outer peel-off gentle while still giving a crisp vacuum spike near the rim. Guarded by `Tick_PieceFlightIsSlowEnoughToFollowByEye`.
+- **Pull and damping work as a pair** (`Attraction` 150 / `Damping` 13, fitted to chips tracked in the candidate reference video). Heavy damping makes
+  pieces peel off in rows, stream in, and park where the hole leaves them. Strong pull with light damping turns that into a scatter.
+  Keep spin, kick and mass jitter low for the same reason: the rows must stay readable.
 - `ConsumeRadius` = `VisualRadius`: larger makes pieces vanish outside the disc.
 
 - New URP shaders show **cyan** in the Editor on first use while variants compile async — not a bug;

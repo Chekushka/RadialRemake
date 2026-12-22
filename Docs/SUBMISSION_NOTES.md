@@ -79,6 +79,12 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
   Replaced with a convex quadratic pull (`PullExponent = 2`, `InfluenceRadius = 2.8`, `Attraction = 360`), world-space
   anisotropic damping (`Damping = 3`, `TangentialDamping = 16` scaled by pull to kill orbits without finger-velocity drag),
   `MaxSpeed = 45`, and a crisp ease-in consume (`ConsumeDuration = 0.10 s`).
+- Third absorption pass, measured on the reference candidate demo: AI tracked the hole and single chips frame by frame and fitted
+  our force model to them (1-2.5 px error at 720 px width). The model stayed, the values changed: pull ~3x weaker (`420 -> 150`), damping ~4x
+  stronger (`3 -> 13`), `CaptureRadius` `1.8 -> 1.45`, almost no spin or random kick. Walls now peel off in rows, stream into the
+  hole and leave a parked trail after a fast flick. Colours, spiral hole, sky, score and effects stay ours.
+  Two tests that pinned the old feel were relaxed: a brisk swipe (12 u/s, was 25) must eat 75% (was 85%) of what it tears,
+  and an out-of-reach piece may brake faster.
 
 ## Credits
 - "Hot air balloon" by Poly by Google, CC-BY 3.0 (https://poly.pizza/m/8azSIUgP0ow).
