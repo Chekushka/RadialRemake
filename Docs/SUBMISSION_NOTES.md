@@ -59,6 +59,8 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
   rim, drag near the rim follows the hole, pieces out of reach stop, consumption is swept and starts at the visible rim,
   and the scripted spiral is gone: pieces keep their own heading inside the disc. AI analysed the reference video,
   swept parameters in a Python port and wrote code + tests; the user chose to start with the physics.
+- Calmed the background so debris reads first: clouds fade into the sky, pink floating crystals removed (they looked like
+  wall chips).
 
 ## Credits
 - "Hot air balloon" by Poly by Google, CC-BY 3.0 (https://poly.pizza/m/8azSIUgP0ow).

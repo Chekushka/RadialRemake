@@ -87,7 +87,7 @@ Plain MonoBehaviours + plain C# classes, one composition root. Keep it flat and 
 | `FeedbackEffects` | MonoBehaviour | Sparks / dust / confetti via `ParticleSystem.Emit(EmitParams)`, capped per frame; camera-local wind streaks. |
 | `GameAudio` | MonoBehaviour | Round-robin one-shot voices + wind loop; frequent SFX rate-limited, eat pitch rises with combo. Clips synthesized by `Tools/generate_sfx.py`. |
 | `BalloonView` | MonoBehaviour | Visual-only life on the balloon's `Visual` child: bob, fear lean from nearest dangerous piece, eyes, cheer. |
-| `SkyBackdrop` | MonoBehaviour | Gradient sky quad + instanced low-poly cloud layers / crystals at z > 0 (perspective parallax). |
+| `SkyBackdrop` | MonoBehaviour | Gradient sky quad + instanced low-poly cloud layers at z > 0 (perspective parallax). `Haze` fades tint and facet shading; keep it low-contrast, nothing here may read as debris. |
 | `LevelBuilder` | static class | Instantiates block prefabs from a `LevelDefinition` stacked along Y (prefab pivot = block bottom centre); returns finish Y. |
 | `LevelProgression` | ScriptableObject | Level N → blocks: static `LevelDefinition`s first, then `LevelGenerator` (seed = N). |
 | `LevelGenerator` (bonus) | static class | Seeded: template → difficulty slots → random block of that category from `BlockLibrary`; repeats templates to the block count. |

@@ -4,13 +4,14 @@ using UnityEngine.Rendering;
 
 namespace Radial.Background
 {
-    // Gradient sky + layers of low-poly clouds and floating crystals behind the play plane (z > 0).
+    // Gradient sky + layers of low-poly clouds behind the play plane (z > 0). Kept low-contrast on purpose:
+    // nothing back here may be mistaken for debris.
     // Parallax is free: the camera is perspective and scrolls in Y, so deeper layers slide slower.
     // Drawn instanced (one call per layer); nothing here touches gameplay.
     public sealed class SkyBackdrop : MonoBehaviour
     {
-        private const float CloudColorBlend = 0.15f; // keeps even the nearest clouds a touch sky-tinted
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
         private static readonly int TopColorId = Shader.PropertyToID("_TopColor");
         private static readonly int BottomColorId = Shader.PropertyToID("_BottomColor");
 
@@ -40,26 +41,15 @@ namespace Radial.Background
         [SerializeField] private Color _cloudColor = Color.white;
         [SerializeField] private Layer[] _layers;
 
-        [Header("Crystals")]
-        [SerializeField] private Material _crystalMaterial;
-        [SerializeField, Min(0f)] private float _crystalsPerUnit = 0.25f;
-        [SerializeField] private Vector2 _crystalDepth = new(5f, 20f);
-        [SerializeField] private Vector2 _crystalSize = new(0.25f, 0.7f);
-        [SerializeField, Min(0f)] private float _crystalSpin = 25f;
-
         private Mesh _puffMesh;
-        private Mesh _crystalMesh;
         private Material _sky;
         private Material[] _layerMaterials;
         private Item[][] _items;
         private Matrix4x4[][] _matrices;
-        private Item[] _crystals = Array.Empty<Item>();
-        private Matrix4x4[] _crystalMatrices = Array.Empty<Matrix4x4>();
 
         private void Awake()
         {
             _puffMesh = IcoSphere.Create(1, "CloudPuff");
-            _crystalMesh = IcoSphere.Create(0, "Crystal");
             _sky = _skyQuad.material;
             _layerMaterials = new Material[_layers.Length];
             for (int i = 0; i < _layers.Length; i++)
@@ -75,7 +65,6 @@ namespace Radial.Background
         private void OnDestroy()
         {
             Destroy(_puffMesh);
-            Destroy(_crystalMesh);
             foreach (Material material in _layerMaterials)
                 Destroy(material);
         }
@@ -120,8 +109,6 @@ namespace Radial.Background
                 _items[l] = items;
                 _matrices[l] = new Matrix4x4[items.Length];
             }
-
-            BuildCrystals(random, cameraStartY, cameraEndY);
         }
 
         public void Tick(float progress, float time)
@@ -133,41 +120,19 @@ namespace Radial.Background
             if (_items == null)
                 return;
 
-            Color haze = Color.Lerp(bottom, top, 0.5f);
+            // Slightly lighter than the sky, so faded clouds look airy instead of like dark patches.
+            Color haze = Color.Lerp(Color.Lerp(bottom, top, 0.5f), Color.white, 0.2f);
             for (int l = 0; l < _layers.Length; l++)
             {
-                _layerMaterials[l].SetColor(BaseColorId, Color.Lerp(_cloudColor, haze, Mathf.Max(CloudColorBlend, _layers[l].Haze)));
-                Draw(_puffMesh, _layerMaterials[l], _items[l], _matrices[l], time, 0f);
-            }
-
-            Draw(_crystalMesh, _crystalMaterial, _crystals, _crystalMatrices, time, _crystalSpin);
-        }
-
-        private void BuildCrystals(System.Random random, float cameraStartY, float cameraEndY)
-        {
-            Vector2 half = HalfExtentsAt(_crystalDepth.y);
-            float bottom = cameraStartY - half.y;
-            int count = Mathf.CeilToInt((cameraEndY + half.y - bottom) * _crystalsPerUnit);
-            _crystals = new Item[count];
-            _crystalMatrices = new Matrix4x4[count];
-            for (int i = 0; i < count; i++)
-            {
-                float depth = Range(random, _crystalDepth.x, _crystalDepth.y);
-                Vector2 halfAtDepth = HalfExtentsAt(depth);
-                float size = Range(random, _crystalSize.x, _crystalSize.y);
-                _crystals[i] = new Item
-                {
-                    Position = new Vector3(Range(random, -halfAtDepth.x, halfAtDepth.x), Range(random, bottom, cameraEndY + half.y), depth),
-                    Scale = new Vector3(size, size * 1.4f, size),
-                    Rotation = Quaternion.Euler(Range(random, 0f, 360f), Range(random, 0f, 360f), 0f),
-                    Speed = Range(random, -0.15f, 0.15f),
-                    Wrap = 2f * (halfAtDepth.x + 1f),
-                    Phase = Range(random, 0f, 10f),
-                };
+                // Haze replaces lit colour with flat sky colour, so it fades the facet shading as well as the tint.
+                float amount = _layers[l].Haze;
+                _layerMaterials[l].SetColor(BaseColorId, _cloudColor * (1f - amount));
+                _layerMaterials[l].SetColor(EmissionColorId, haze.linear * amount);
+                Draw(_puffMesh, _layerMaterials[l], _items[l], _matrices[l], time);
             }
         }
 
-        private static void Draw(Mesh mesh, Material material, Item[] items, Matrix4x4[] matrices, float time, float spin)
+        private static void Draw(Mesh mesh, Material material, Item[] items, Matrix4x4[] matrices, float time)
         {
             if (items.Length == 0)
                 return;
@@ -176,14 +141,7 @@ namespace Radial.Background
                 ref readonly Item item = ref items[i];
                 Vector3 position = item.Position;
                 position.x = Mathf.Repeat(position.x + item.Speed * time + 0.5f * item.Wrap, item.Wrap) - 0.5f * item.Wrap;
-                Quaternion rotation = item.Rotation;
-                if (spin > 0f)
-                {
-                    position.y += 0.3f * Mathf.Sin(time * 0.7f + item.Phase);
-                    rotation = Quaternion.Euler(0f, (time + item.Phase) * spin, 0f) * rotation;
-                }
-
-                matrices[i] = Matrix4x4.TRS(position, rotation, item.Scale);
+                matrices[i] = Matrix4x4.TRS(position, item.Rotation, item.Scale);
             }
 
             var renderParams = new RenderParams(material)
@@ -211,7 +169,6 @@ namespace Radial.Background
             public Quaternion Rotation;
             public float Speed;
             public float Wrap;
-            public float Phase;
         }
     }
 }
