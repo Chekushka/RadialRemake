@@ -63,6 +63,8 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
   wall chips).
 - Removed wind entirely (sideways balloon drift, gusts, streaks, ambient loop): the balloon now rises dead straight like in
   the original, and nothing competes with the debris.
+- New hole look (still the original's white spiral, now with depth): arms stream inward and sink into a dark throat, hot rim,
+  violet corona; spin and heat follow the amount being eaten. Score popups slightly smaller and translucent.
 
 ## Credits
 - "Hot air balloon" by Poly by Google, CC-BY 3.0 (https://poly.pizza/m/8azSIUgP0ow).

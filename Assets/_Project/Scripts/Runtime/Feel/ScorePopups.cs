@@ -15,7 +15,9 @@ namespace Radial.Feel
         [SerializeField, Min(1)] private int _poolSize = 16;
         [SerializeField, Min(0f)] private float _spreadX = 0.6f;
         [Tooltip("Text scale for a +1 and for a batch of BigBatch points.")]
-        [SerializeField] private Vector2 _scaleRange = new(0.8f, 1.7f);
+        [SerializeField] private Vector2 _scaleRange = new(0.7f, 1.45f);
+        [Tooltip("Opacity before the fade-out. Below 1 keeps the numbers behind the debris in attention.")]
+        [SerializeField, Range(0f, 1f)] private float _opacity = 0.8f;
         [SerializeField, Min(1)] private int _bigBatch = 60;
         [SerializeField] private float _depth = -1f;
 
@@ -84,7 +86,7 @@ namespace Radial.Feel
                 p.Text.transform.position = new Vector3(position.x, position.y, _depth);
                 float pop = p.Age < PopDuration ? Ease.OutBack(p.Age / PopDuration) : 1f;
                 p.Text.transform.localScale = Vector3.one * (p.Scale * pop);
-                p.Text.alpha = t < FadeStart ? 1f : 1f - (t - FadeStart) / (1f - FadeStart);
+                p.Text.alpha = _opacity * (t < FadeStart ? 1f : 1f - (t - FadeStart) / (1f - FadeStart));
             }
         }
 

@@ -10,7 +10,7 @@ A hot-air balloon rises toward the finish line while the player drags a **black 
 
 - **Camera-space black hole control (`HoleInput`, `HoleController`)**
   - Unified touch/mouse relative drag via Unity Input System (`Pointer.current`) with frame-rate-independent exponential smoothing and screen clamping.
-  - Visual black spiral disc (`HoleSpiral.shader`), outer capture ring, inner guide ring, combo aura (`Glow.shader`), and motion trail.
+  - Black hole visual (`HoleSpiral.shader`): spiral arms streaming into a dark throat, hot rim and corona that spin up and heat up while eating, outer capture ring, inner guide ring, combo aura (`Glow.shader`), and motion trail.
 - **Custom 2D inertia-driven debris simulation (`DebrisSystem`, `FragmentRenderer`)**
   - No PhysX / `Rigidbody` or runtime `GameObject` per fragment: fragments live in preallocated struct arrays and render via batched `Graphics.RenderMeshInstanced` (≤ 1023 instances per draw call).
   - Short-range central attraction to the **current** hole position, strongest at the rim, with per-fragment mass jitter, drag relative to the moving hole up close and to the world out of reach, spin damping, and slight 3D tumble — producing visible inertia, curved arcs on sharp reversals, and clean convergence without endless orbits.
@@ -69,7 +69,7 @@ All tuning parameters live in ScriptableObjects under `Assets/_Project/Configs/`
 |---|---|
 | `R` | Instant retry of the current level |
 | `N` | Skip to the next level (static → generated) |
-| `V` | Toggle decorative effects (spiral spin, trail/aura, particles, shake, hit-stop) |
+| `V` | Toggle decorative effects (spiral spin, corona, trail/aura, particles, shake, hit-stop) |
 
 ### Running Tests
 

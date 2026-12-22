@@ -37,7 +37,7 @@ Material:
     - _AddPrecomputedVelocity: 0
     - _AlphaClip: 0
     - _AlphaToMask: 0
-    - _ArmWidth: 0.32
+    - _ArmWidth: 0.34
     - _Arms: 4
     - _Blend: 0
     - _BlendOp: 0
@@ -45,22 +45,27 @@ Material:
     - _Cutoff: 0.5
     - _DstBlend: 0
     - _DstBlendAlpha: 0
+    - _Heat: 0
+    - _Phase: 0
+    - _QuadScale: 1.7
     - _QueueOffset: 0
-    - _RimWidth: 0.12
+    - _RimWidth: 0.06
     - _SampleGI: 0
     - _SpinSpeed: -0.5
     - _SrcBlend: 1
     - _SrcBlendAlpha: 1
     - _Surface: 0
-    - _Twist: 1.2
+    - _Twist: 1.1
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
     - _ArmColor: {r: 1, g: 1, b: 1, a: 1}
     - _BaseColor: {r: 0.05, g: 0.05, b: 0.06, a: 1}
     - _Color: {r: 0.049999982, g: 0.049999982, b: 0.059999965, a: 1}
-    - _CoreColor: {r: 0.03, g: 0.03, b: 0.04, a: 1}
-    - _RimColor: {r: 0.29999998, g: 0.04, b: 0.049999982, a: 1}
+    - _CoreColor: {r: 0.01, g: 0.008, b: 0.02, a: 1}
+    - _CoronaColor: {r: 0.47999996, g: 0.15999994, b: 1, a: 1}
+    - _DeepColor: {r: 0.34999993, g: 0.17999995, b: 0.85, a: 1}
+    - _RimColor: {r: 1, g: 0.8, b: 0.45, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &531266984431433207

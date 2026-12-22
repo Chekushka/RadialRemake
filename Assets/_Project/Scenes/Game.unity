@@ -6355,7 +6355,8 @@ MonoBehaviour:
   _template: {fileID: 47766494}
   _poolSize: 16
   _spreadX: 0.6
-  _scaleRange: {x: 0.8, y: 1.7}
+  _scaleRange: {x: 0.7, y: 1.45}
+  _opacity: 0.8
   _bigBatch: 60
   _depth: -1
 --- !u!4 &916278775
