@@ -7,7 +7,7 @@ namespace Radial.Debris
     {
         [Header("Attraction")]
         [Tooltip("Acceleration toward the hole for a mass-1 fragment at the consume radius, units/s².")]
-        [SerializeField, Min(0f)] private float _attraction = 150f;
+        [SerializeField, Min(0f)] private float _attraction = 260f;
         [Tooltip("Pull fades to zero here. Keep it moderate (~1.5x capture radius) so pieces outside drop off instead of chasing the hole.")]
         [SerializeField, Min(0f)] private float _influenceRadius = 2.35f;
         [Tooltip("Falloff curve exponent (1 = linear, 2 = quadratic). Higher = gentler peel-off at the outer edge, sharper suction near the rim.")]

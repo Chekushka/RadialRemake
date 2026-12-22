@@ -83,8 +83,11 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
   our force model to them (1-2.5 px error at 720 px width). The model stayed, the values changed: pull ~3x weaker (`420 -> 150`), damping ~4x
   stronger (`3 -> 13`), `CaptureRadius` `1.8 -> 1.45`, almost no spin or random kick. Walls now peel off in rows, stream into the
   hole and leave a parked trail after a fast flick. Colours, spiral hole, sky, score and effects stay ours.
-  Two tests that pinned the old feel were relaxed: a brisk swipe (12 u/s, was 25) must eat 75% (was 85%) of what it tears,
+  Two tests that pinned the old feel were relaxed: the "swipe eats 85% of what it tears" check runs at 12 u/s (was 25),
   and an out-of-reach piece may brake faster.
+- Hands-on feedback (user): too many leftovers. A sweep over ~200 value sets picked `Attraction` 150 -> 260 and `CaptureRadius`
+  1.45 -> 1.35: about half the leftovers on normal gestures, rows still readable, pieces fly faster than in the reference.
+  Very fast flicks (40 u/s) still leave about as much as before.
 
 ## Credits
 - "Hot air balloon" by Poly by Google, CC-BY 3.0 (https://poly.pizza/m/8azSIUgP0ow).

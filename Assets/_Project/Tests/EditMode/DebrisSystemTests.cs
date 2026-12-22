@@ -288,7 +288,7 @@ namespace Radial.Tests
                 debris.Tick(new Vector2(Mathf.Min(-3.5f + 12f * t, 3.5f), 0f), _hole, Dt);
 
             Count(debris, out int detached, out int eaten, out _);
-            Assert.That(eaten, Is.GreaterThan(0.75f * detached), $"Only {eaten} of {detached} pieces eaten.");
+            Assert.That(eaten, Is.GreaterThan(0.85f * detached), $"Only {eaten} of {detached} pieces eaten.");
         }
 
         [Test]
@@ -350,9 +350,9 @@ namespace Radial.Tests
             DebrisSystem debris = CreateSystem(1);
             int obstacle = debris.AddObstacle(_obstacle.transform);
             debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f, 0);
-            debris.Tick(new Vector2(-1.4f, 0f), _hole, Dt); // detach
+            debris.Tick(new Vector2(0.1f - _hole.CaptureRadius, 0f), _hole, Dt); // detach
 
-            debris.Tick(new Vector2(1.4f, 0f), _hole, Dt); // both ends of the step are outside the consume radius
+            debris.Tick(new Vector2(_hole.CaptureRadius - 0.1f, 0f), _hole, Dt); // both ends of the step are outside the consume radius
 
             Assert.That(debris.Fragments[0].State, Is.EqualTo(FragmentState.Consumed));
         }
@@ -363,7 +363,7 @@ namespace Radial.Tests
             DebrisSystem debris = CreateSystem(1);
             int obstacle = debris.AddObstacle(_obstacle.transform);
             debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f, 0);
-            var hole = new Vector2(-1.4f, 0f);
+            var hole = new Vector2(0.1f - _hole.CaptureRadius, 0f);
             for (int i = 0; i < 60 && debris.Fragments[0].State != FragmentState.Consumed; i++)
                 debris.Tick(hole, _hole, Dt);
             Assert.That(debris.Fragments[0].State, Is.EqualTo(FragmentState.Consumed));
