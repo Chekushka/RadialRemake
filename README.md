@@ -13,7 +13,7 @@ A hot-air balloon rises toward the finish line while the player drags a **black 
   - Visual black spiral disc (`HoleSpiral.shader`), outer capture ring, inner guide ring, combo aura (`Glow.shader`), and motion trail.
 - **Custom 2D inertia-driven debris simulation (`DebrisSystem`, `FragmentRenderer`)**
   - No PhysX / `Rigidbody` or runtime `GameObject` per fragment: fragments live in preallocated struct arrays and render via batched `Graphics.RenderMeshInstanced` (≤ 1023 instances per draw call).
-  - Purely central attraction to the **current** hole position with per-fragment mass jitter, velocity damping, spin damping, and out-of-plane 3D tumble — producing visible inertia, curved arcs on sharp reversals, and clean convergence without endless orbits.
+  - Short-range central attraction to the **current** hole position, strongest at the rim, with per-fragment mass jitter, drag relative to the moving hole up close and to the world out of reach, spin damping, and slight 3D tumble — producing visible inertia, curved arcs on sharp reversals, and clean convergence without endless orbits.
   - Fragments already inside the hole's capture radius (`CaptureRadius`) or in the `Consumed` shrink state are safe for the balloon; stragglers left outside remain dangerous.
 - **Volumetric editor slicer (`WallSlicer`, `FragmentedObstacle`)**
   - Editor tool slices rectangular and shaped obstacles (`Circle`, `Ring`, `Diamond`, `Triangle`, `Star`, `Sun`, `Heart`, `Cross`, `Hexagon`, `Honeycomb`) into equal 1.2-unit-deep chips sharing a single mesh asset.
@@ -34,7 +34,7 @@ A hot-air balloon rises toward the finish line while the player drags a **black 
 ## Performance & Verification
 
 - **Zero GC allocations per frame** on the hot path (`DebrisSystem.Tick` + `OverlapsDangerous` + `FragmentRenderer.Render`), locked in by an EditMode regression test (1,600 fragments × 190 frames = 0 bytes).
-- **53 passing EditMode tests** (`Assets/_Project/Tests/EditMode/`) covering debris integration, orbit regression, capture safety, hole smoothing/clamping, wall slicing & shape masks, falling-ball ramp/shelf physics, scoring/feel, and generator determinism.
+- **62 passing EditMode tests** (`Assets/_Project/Tests/EditMode/`) covering debris integration, orbit regression, capture safety, hole smoothing/clamping, wall slicing & shape masks, falling-ball ramp/shelf physics, scoring/feel, and generator determinism.
 - Target frame rate explicitly set to **60 fps** for Android (`IL2CPP` + `ARM64`, Mobile URP quality tier).
 
 ---

@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using Radial.Debris;
 using Radial.Hole;
+using UnityEditor;
 using UnityEngine;
 
 namespace Radial.Tests
@@ -31,11 +32,12 @@ namespace Radial.Tests
         }
 
         [Test]
-        public void Falloff_FullInsideCapture_ZeroBeyondInfluence_LinearBetween()
+        public void Pull_FullInsideConsume_ZeroBeyondInfluence_GrowsTowardHole()
         {
-            Assert.That(DebrisSystem.Falloff(1f, 2f, 6f), Is.EqualTo(1f));
-            Assert.That(DebrisSystem.Falloff(4f, 2f, 6f), Is.EqualTo(0.5f).Within(1e-5f));
-            Assert.That(DebrisSystem.Falloff(7f, 2f, 6f), Is.EqualTo(0f));
+            Assert.That(DebrisSystem.Pull(1f, 2f, 6f), Is.EqualTo(1f));
+            Assert.That(DebrisSystem.Pull(5f, 2f, 6f), Is.EqualTo(0.5f).Within(1e-5f));
+            Assert.That(DebrisSystem.Pull(3f, 2f, 6f), Is.GreaterThan(DebrisSystem.Pull(4f, 2f, 6f)));
+            Assert.That(DebrisSystem.Pull(7f, 2f, 6f), Is.EqualTo(0f));
         }
 
         [Test]
@@ -163,22 +165,26 @@ namespace Radial.Tests
         [Test]
         public void Integrate_KeepsMomentumRightAfterHoleReversal()
         {
-            Fragment f = FreeFragment(Vector2.zero, new Vector2(10f, 0f));
+            // The hole already leaves to the left at 15 u/s while the piece still flies right.
+            Fragment f = FreeFragment(Vector2.zero, new Vector2(15f, 0f));
+            var hole = new Vector2(-_hole.CaptureRadius, 0f);
+            var holeVelocity = new Vector2(-15f, 0f);
 
-            DebrisSystem.Integrate(ref f, new Vector2(-1f, 0f), _settings, _hole.CaptureRadius, Dt);
+            for (int i = 0; i < 2; i++)
+                DebrisSystem.Integrate(ref f, hole, holeVelocity, _settings, _hole.ConsumeRadius, Dt);
 
-            Assert.That(f.Velocity.x, Is.GreaterThan(8f), "Direction must change gradually, not snap to the hole.");
+            Assert.That(f.Velocity.x, Is.GreaterThan(0f), "Direction must change gradually, not snap to the hole.");
         }
 
         [Test]
         public void Integrate_PullsRestingFragmentTowardHole()
         {
-            Fragment f = FreeFragment(new Vector2(3f, 0f), Vector2.zero);
+            Fragment f = FreeFragment(new Vector2(_hole.CaptureRadius, 0f), Vector2.zero);
 
-            for (int i = 0; i < 30; i++)
-                DebrisSystem.Integrate(ref f, Vector2.zero, _settings, _hole.CaptureRadius, Dt);
+            for (int i = 0; i < 5; i++)
+                DebrisSystem.Integrate(ref f, Vector2.zero, Vector2.zero, _settings, _hole.ConsumeRadius, Dt);
 
-            Assert.That(f.Position.magnitude, Is.LessThan(2.5f));
+            Assert.That(f.Position.magnitude, Is.LessThan(_hole.CaptureRadius - 0.2f));
         }
 
         // Regression: a constant tangential (swirl) force balanced by damping produced stable orbits outside
@@ -187,7 +193,7 @@ namespace Radial.Tests
         [TestCase(0.65f, 1f, -15f)]
         [TestCase(1f, 2f, 3f)]
         [TestCase(1.35f, 3f, 15f)]
-        public void Integrate_OrbitingFragmentAlwaysReachesConsumeRadius(float mass, float startRadius, float tangentialSpeed)
+        public void Integrate_FlyingFragmentIsEatenOrStopsButNeverOrbits(float mass, float startRadius, float tangentialSpeed)
         {
             Fragment f = FreeFragment(new Vector2(startRadius, 0f), new Vector2(0f, tangentialSpeed));
             f.Mass = mass;
@@ -195,11 +201,12 @@ namespace Radial.Tests
             float closest = float.MaxValue;
             for (int i = 0; i < 5 * 60; i++)
             {
-                DebrisSystem.Integrate(ref f, Vector2.zero, _settings, _hole.CaptureRadius, Dt);
+                DebrisSystem.Integrate(ref f, Vector2.zero, Vector2.zero, _settings, _hole.ConsumeRadius, Dt);
                 closest = Mathf.Min(closest, f.Position.magnitude);
             }
 
-            Assert.That(closest, Is.LessThan(_hole.ConsumeRadius), "Fragment got stuck in a stable orbit.");
+            Assert.That(closest < _hole.ConsumeRadius || f.Velocity.magnitude < 0.01f, Is.True,
+                $"Still orbiting at {f.Position.magnitude} u, {f.Velocity.magnitude} u/s.");
         }
 
         [Test]
@@ -209,7 +216,7 @@ namespace Radial.Tests
             f.AngularVelocity = _settings.MaxSpin;
 
             for (int i = 0; i < 5 * 60; i++)
-                DebrisSystem.Integrate(ref f, Vector2.zero, _settings, _hole.CaptureRadius, Dt);
+                DebrisSystem.Integrate(ref f, Vector2.zero, Vector2.zero, _settings, _hole.ConsumeRadius, Dt);
 
             Assert.That(Mathf.Abs(f.AngularVelocity), Is.LessThan(5f));
         }
@@ -219,7 +226,7 @@ namespace Radial.Tests
         {
             Fragment f = FreeFragment(new Vector2(_settings.InfluenceRadius + 1f, 0f), Vector2.zero);
 
-            DebrisSystem.Integrate(ref f, Vector2.zero, _settings, _hole.CaptureRadius, Dt);
+            DebrisSystem.Integrate(ref f, Vector2.zero, Vector2.zero, _settings, _hole.ConsumeRadius, Dt);
 
             Assert.That(f.Velocity, Is.EqualTo(Vector2.zero));
         }
@@ -245,7 +252,125 @@ namespace Radial.Tests
             Assert.That(debris.Fragments[0].State, Is.EqualTo(FragmentState.Dead));
         }
 
+        // Regression: with a screen-wide pull, pieces circled after a circling hole forever and were never eaten.
+        [TestCase(1f, 3f)]
+        [TestCase(1.5f, 2f)]
+        [TestCase(1.5f, 3f)]
+        [TestCase(2f, 2f)]
+        [TestCase(2.5f, 2f)]
+        public void Tick_CirclingHoleDoesNotDragDebrisAlong(float circleRadius, float turnsPerSecond)
+        {
+            UseShippedSettings();
+            DebrisSystem debris = CreateWall(34, 34);
+            const float Duration = 3f;
+
+            for (float t = 0f; t < Duration; t += Dt)
+            {
+                float angle = 2f * Mathf.PI * turnsPerSecond * t;
+                debris.Tick(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * circleRadius, _hole, Dt);
+            }
+
+            Count(debris, out int detached, out _, out int chasing);
+            Assert.That(detached, Is.GreaterThan(200));
+            Assert.That(chasing, Is.LessThan(0.03f * detached), $"{chasing} of {detached} pieces still chase the hole.");
+        }
+
+        [Test]
+        public void Tick_OneFastSwipeClearsItsPath()
+        {
+            UseShippedSettings();
+            DebrisSystem debris = CreateWall(38, 10);
+
+            for (float t = 0f; t < 1f; t += Dt)
+                debris.Tick(new Vector2(Mathf.Min(-3.5f + 25f * t, 3.5f), 0f), _hole, Dt);
+
+            Count(debris, out int detached, out int eaten, out _);
+            Assert.That(eaten, Is.GreaterThan(0.85f * detached), $"Only {eaten} of {detached} pieces eaten.");
+        }
+
+        [Test]
+        public void Integrate_PieceOutOfReachStopsNearby()
+        {
+            UseShippedSettings();
+            var start = new Vector2(_settings.InfluenceRadius + 0.1f, 0f);
+            Fragment f = FreeFragment(start, new Vector2(15f, 0f));
+
+            for (int i = 0; i < 60; i++)
+                DebrisSystem.Integrate(ref f, Vector2.zero, Vector2.zero, _settings, _hole.ConsumeRadius, Dt);
+
+            Assert.That(f.Velocity.magnitude, Is.LessThan(0.01f));
+            Assert.That(Vector2.Distance(f.Position, start), Is.LessThan(1f));
+        }
+
+        [Test]
+        public void Tick_FastHoleConsumesPieceItJumpsOver()
+        {
+            DebrisSystem debris = CreateSystem(1);
+            int obstacle = debris.AddObstacle(_obstacle.transform);
+            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f, 0);
+            debris.Tick(new Vector2(-1.5f, 0f), _hole, Dt); // detach
+
+            debris.Tick(new Vector2(1.5f, 0f), _hole, Dt); // both ends of the step are outside the consume radius
+
+            Assert.That(debris.Fragments[0].State, Is.EqualTo(FragmentState.Consumed));
+        }
+
+        [Test]
+        public void Consumed_StaysInsideMovingHoleWithoutSnappingToItsCentre()
+        {
+            DebrisSystem debris = CreateSystem(1);
+            int obstacle = debris.AddObstacle(_obstacle.transform);
+            debris.AddFragment(obstacle, Vector2.zero, 0f, 0.1f, 0);
+            var hole = new Vector2(-1.5f, 0f);
+            for (int i = 0; i < 60 && debris.Fragments[0].State != FragmentState.Consumed; i++)
+                debris.Tick(hole, _hole, Dt);
+            Assert.That(debris.Fragments[0].State, Is.EqualTo(FragmentState.Consumed));
+
+            hole += new Vector2(-0.3f, 0f);
+            debris.Tick(hole, _hole, Dt);
+
+            float offset = Vector2.Distance(debris.Fragments[0].Position, hole);
+            Assert.That(offset, Is.LessThanOrEqualTo(_hole.ConsumeRadius));
+            Assert.That(offset, Is.GreaterThan(0.1f));
+        }
+
         private DebrisSystem CreateSystem(int capacity) => new(_settings, capacity);
+
+        // Copies, because TearDown destroys the instances.
+        private void UseShippedSettings()
+        {
+            Object.DestroyImmediate(_settings);
+            Object.DestroyImmediate(_hole);
+            _settings = Object.Instantiate(AssetDatabase.LoadAssetAtPath<DebrisSettings>("Assets/_Project/Configs/Settings/DebrisSettings.asset"));
+            _hole = Object.Instantiate(AssetDatabase.LoadAssetAtPath<HoleSettings>("Assets/_Project/Configs/Settings/HoleSettings.asset"));
+        }
+
+        private DebrisSystem CreateWall(int columns, int rows)
+        {
+            const float Cell = 0.22f;
+            DebrisSystem debris = CreateSystem(columns * rows);
+            int obstacle = debris.AddObstacle(_obstacle.transform);
+            for (int y = 0; y < rows; y++)
+            for (int x = 0; x < columns; x++)
+                debris.AddFragment(obstacle, new Vector2(x - 0.5f * (columns - 1), y - 0.5f * (rows - 1)) * Cell, 0f, 0.5f * Cell, 0);
+            return debris;
+        }
+
+        // Chasing = torn off a while ago, still not eaten and still flying.
+        private static void Count(DebrisSystem debris, out int detached, out int eaten, out int chasing)
+        {
+            detached = eaten = chasing = 0;
+            foreach (Fragment f in debris.Fragments)
+            {
+                if (f.State == FragmentState.Attached)
+                    continue;
+                detached++;
+                if (f.State != FragmentState.Free)
+                    eaten++;
+                else if (f.Age > 0.5f && f.Velocity.magnitude > 2f)
+                    chasing++;
+            }
+        }
 
         private static Fragment FreeFragment(Vector2 position, Vector2 velocity) => new()
         {

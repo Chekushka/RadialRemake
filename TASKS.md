@@ -34,12 +34,13 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 |---|---|---|
 | `Fragment` data + `DebrisSystem` arrays, preallocated | ✅ | Capacity = sum of obstacle fragment counts, computed at load |
 | Detach: Attached → Free inside outer radius, inherit obstacle point velocity | ✅ | Point velocity from last frame's obstacle pose (moving + rotating obstacles) |
-| Simulate: attraction to CURRENT center, mass, damping, max speed, tumble | ✅ | Swirl force removed (caused endless orbits, see Gotchas). | `DebrisSettings.asset`. Pull is full inside capture radius, fades to 0 at influence radius (6) so far stragglers stay behind. dt clamped to 1/30 |
-| Consume: Free → Consumed inside inner radius, shrink into center, recycle | ✅ | Shrinks into the moving hole centre over `ConsumeDuration` (0.22 s), then Dead (skipped). `ConsumedThisFrame` for score/juice |
+| Simulate: attraction to CURRENT center, mass, damping, max speed, tumble | ✅ | Swirl force removed (caused endless orbits, see Gotchas). | `DebrisSettings.asset`. Reworked after reviewer feedback (2026-12-22): pull peaks at the rim and fades to 0 at influence radius (2.5); near the rim drag is relative to the moving hole (`HoleGrip`), out of reach `StrayDamping` stops pieces. dt clamped to 1/30 |
+| Consume: Free → Consumed inside inner radius, shrink into center, recycle | ✅ | Swept test at the disc rim; the piece keeps its heading and shrinks inside the disc over `ConsumeDuration` (0.25 s), then Dead (skipped). `ConsumedThisFrame` for score/juice |
 | `FragmentRenderer` with `RenderMeshInstanced`, shared meshes | ✅ | Batches of ≤1023 per call; no shadows (mobile). >1023 split used by Level_01 (1400 fragments) |
 | Test wall generated at runtime (grid) for early feel testing | ✅ | Replaced in §3 by sliced `FragmentedObstacle`s (`Obstacles/SlicedWallTop`, `SlicedWallLeft`); `GridWall` deleted. **R** key resets (editor/dev builds) |
 | EditMode tests: integration step, state transitions | ✅ | 8 tests in `DebrisSystemTests` (12 total, all green) |
 | Feel pass #1 vs reference videos (spec §9 routine) | ✅ | Tuned after hands-on Play Mode passes: `ConsumeRadius` 0.55→0.88, `Attraction` 70→195, `Damping` 2.5→5.0, `MaxSpeed` 25→42, `MassJitter` 0.35→0.28, `ConsumeDuration` 0.22→0.11 s — brisk suction during tight swirls with clean reversal arcs |
+| Absorption rework after reviewer feedback (6/10: debris chases the hole forever) | 🔶 | Reproduced: up to 286 of 1032 pieces still chasing after 3 s of circling; now < 3%. `Attraction` 400, `InfluenceRadius` 2.5, `Damping` 4, `StrayDamping` 20, `HoleGrip` 0.7, `ConsumeRadius` 0.65, `TumbleRatio` 0.1, scripted spiral removed. 62 tests green, Play Mode bot runs checked. Left: hands-on tuning on a phone, calmer background/popups, new video |
 
 ## 3. Sliced wall with volume (≈ 1 h) ✅
 | Item | Status | Notes |

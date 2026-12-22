@@ -34,7 +34,7 @@ visible thickness, instant retry. Bonus: seeded level generator (2 templates).
 - **No DI framework, no UniTask, no Burst/Jobs (yet)** — overkill for 8 h; Burst only if profiling
   on device demands it (record the decision in TASKS).
 - No Z movement anywhere in gameplay. Z only for geometry thickness / render order / visuals
-  (consumed pieces sink behind the hole disc, sky layers sit at z > 0).
+  (sky layers sit at z > 0).
 
 ## Core Model (how the game works)
 
@@ -46,16 +46,20 @@ Obstacles ── own N fragments; fragment state machine:
    Attached ──(inside OUTER radius)──► Free ──(inside INNER radius)──► Consumed ──► recycled
    Attached: pose = obstacle.localToWorld * localPose   (moves/rotates with obstacle; dangerous)
    Free:     own velocity + angular velocity, simulated (dangerous to balloon)
-   Consumed: shrink/fade into center (SAFE for balloon even while visible)
+   Consumed: keeps its own heading relative to the hole, shrinks inside the disc (SAFE for balloon even while visible)
 ```
 
 Debris force model (per Free fragment, per frame, XY only):
 ```
 d    = holeCenter - pos            // CURRENT hole center, never a stored path
-a    = attraction(|d|) * dir(d) / mass  // purely central — no tangential term
-vel  = (vel + a*dt) * damping^dt   ;  clamp |vel| to maxSpeed
+pull = sqrt(1 at ConsumeRadius .. 0 at InfluenceRadius)   // short reach, strongest at the rim
+a    = Attraction * pull * dir(d) / mass  // purely central — no tangential term
+drag = lerp(StrayDamping, Damping, pull)  // pieces left behind stop, pieces near the hole keep inertia
+ref  = holeVelocity * HoleGrip * pull     // drag frame: world far away, partly the moving hole near the rim
+vel  = ref + (vel + a*dt - ref) * exp(-drag*dt)   ;  clamp |vel| to maxSpeed
 pos += vel*dt ; rot += angVel*dt
 ```
+Consume test is swept in the hole's frame (a fast hole can jump over a piece between frames).
 Initial velocity on detach = obstacle point velocity (+ small random kick). Inertia must be visible:
 after a sharp hole reversal debris keeps flying, then arcs back. **Never** lerp debris to the finger.
 
@@ -138,7 +142,8 @@ struct Fragment            // one element of DebrisSystem arrays (SoA ok if prof
   Vector2 TumbleAxis; float TumbleAngle;   // out-of-plane tumble, visual only (shows chip thickness)
   Vector2 LocalPosition; float LocalRotation;  // pose relative to the obstacle while Attached
   float ConsumeProgress;  // 0..1 shrink progress while Consumed
-  float Age, Depth;       // seconds since detach; render-only Z sink into the hole
+  float Age;              // seconds since detach
+  // Consumed: LocalPosition and Velocity are relative to the hole
   short ObstacleIndex; byte MeshId;  // MeshId = FragmentRenderer batch id (shared mesh × obstacle colour)
   FragmentState State;    // Attached / Free / Consumed / Dead
 ```
@@ -198,6 +203,11 @@ N next level, V decor toggle (also turns off shake, hit-stop and particles). Nex
 - **Never add a constant tangential (swirl) force to debris.** Balanced by damping it creates stable
   orbits outside the consume radius (fragments circle forever). Vortex look belongs to the hole visual.
 
+- **Keep `InfluenceRadius` just above `CaptureRadius` (≤ ~1.4×).** At 6 u (9 hole radii) debris orbited a circling
+  hole forever. Guarded by `Tick_CirclingHoleDoesNotDragDebrisAlong`, which runs on the shipped settings assets,
+  so a tuning change can fail it on purpose.
+- `ConsumeRadius` = `VisualRadius`: larger makes pieces vanish outside the disc.
+
 - New URP shaders show **cyan** in the Editor on first use while variants compile async — not a bug;
   capture again.
 
@@ -208,7 +218,7 @@ N next level, V decor toggle (also turns off shake, hit-stop and particles). Nex
 - Camera shake (offset + tiny roll) is written at the end of `TickFeedback` and undone by `FollowBalloon`
   next frame. Anything gameplay that reads the camera must run before that, or it shakes too.
 - Hole is in **camera space**; its world motion includes camera scroll. Debris pulls toward the current
-  world `Center`; detach velocity = obstacle point velocity (hole velocity is not used); input is a screen offset.
+  world `Center`; detach velocity = obstacle point velocity; hole velocity only shifts the drag frame near the rim; input is a screen offset.
 - Wall must look seamless before first capture → draw the whole mesh, swap to fragments on first
   detach. Whole renderer and `FragmentRenderer` must share material + shadow settings (both no shadows)
   or the swap pops. Don't bevel chips: bevels draw a groove grid on the intact remainder.

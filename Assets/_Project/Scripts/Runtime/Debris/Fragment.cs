@@ -22,12 +22,11 @@ namespace Radial.Debris
         public float Mass;
         public float Radius;
 
-        // Attached: pose relative to the owning obstacle. Consumed: offset from the hole at consume time.
+        // Attached: pose relative to the owning obstacle. Consumed: LocalPosition and Velocity are relative to the hole.
         public Vector2 LocalPosition;
         public float LocalRotation;
         public float ConsumeProgress;  // 0..1
         public float Age;              // seconds since detach (drives the detach pop)
-        public float Depth;            // render-only Z: consumed pieces sink into the hole
 
         public short ObstacleIndex;
         public byte MeshId;

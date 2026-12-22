@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: HoleSettings
   m_EditorClassIdentifier: Radial.Runtime::Radial.Hole.HoleSettings
   _visualRadius: 0.65
-  _consumeRadius: 0.88
+  _consumeRadius: 0.65
   _captureRadius: 1.8
   _dragSensitivity: 1
   _followSharpness: 30

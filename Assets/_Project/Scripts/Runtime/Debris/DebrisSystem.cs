@@ -17,6 +17,8 @@ namespace Radial.Debris
         private readonly List<Obstacle> _obstacles = new();
         private readonly System.Random _random;
         private int _count;
+        private Vector2 _previousHoleCenter;
+        private bool _hasPreviousHoleCenter;
 
         public DebrisSystem(DebrisSettings settings, int capacity, int seed = 1)
         {
@@ -72,6 +74,7 @@ namespace Radial.Debris
         {
             _count = 0;
             _obstacles.Clear();
+            _hasPreviousHoleCenter = false;
         }
 
         public void Tick(Vector2 holeCenter, HoleSettings hole, float deltaTime)
@@ -83,6 +86,12 @@ namespace Radial.Debris
 
             for (int i = 0; i < _obstacles.Count; i++)
                 _obstacles[i].Sample();
+
+            Vector2 previousHoleCenter = _hasPreviousHoleCenter ? _previousHoleCenter : holeCenter;
+            _previousHoleCenter = holeCenter;
+            _hasPreviousHoleCenter = true;
+            // Clamped: hit-stop slows debris time but not the hole, which would read as a huge velocity.
+            Vector2 holeVelocity = Vector2.ClampMagnitude((holeCenter - previousHoleCenter) / deltaTime, _settings.MaxSpeed);
 
             float captureSq = hole.CaptureRadius * hole.CaptureRadius;
             float consumeSq = hole.ConsumeRadius * hole.ConsumeRadius;
@@ -110,11 +119,14 @@ namespace Radial.Debris
                         break;
 
                     case FragmentState.Free:
-                        Integrate(ref f, holeCenter, _settings, hole.CaptureRadius, dt);
+                        Vector2 startOffset = f.Position - previousHoleCenter;
+                        Integrate(ref f, holeCenter, holeVelocity, _settings, hole.ConsumeRadius, dt);
                         f.Age += dt;
                         f.Scale = DetachScale(f.Age, _settings.DetachPop, _settings.DetachPopDuration);
-                        if ((holeCenter - f.Position).sqrMagnitude < consumeSq)
-                            Consume(ref f, holeCenter);
+                        // Swept in the hole's frame: a fast hole can jump over a piece between two frames.
+                        Vector2 closest = ClosestToOrigin(startOffset, f.Position - holeCenter);
+                        if (closest.sqrMagnitude < consumeSq)
+                            Consume(ref f, closest, holeVelocity, hole.ConsumeRadius);
                         break;
 
                     case FragmentState.Consumed:
@@ -125,11 +137,12 @@ namespace Radial.Debris
                             break;
                         }
 
-                        // Ease-in spiral: starts where it was caught, then whirls into the centre and sinks.
-                        float eased = f.ConsumeProgress * f.ConsumeProgress;
-                        f.Position = holeCenter + Rotate(f.LocalPosition, _settings.ConsumeSwirl * eased) * (1f - eased);
+                        // Inside the hole the piece keeps its own heading; the closing rim funnels it to the centre.
+                        f.LocalPosition = Vector2.ClampMagnitude(
+                            f.LocalPosition + f.Velocity * dt,
+                            hole.ConsumeRadius * (1f - f.ConsumeProgress));
+                        f.Position = holeCenter + f.LocalPosition;
                         f.Scale = 1f - f.ConsumeProgress;
-                        f.Depth = eased * _settings.ConsumeSink;
                         f.Rotation += f.AngularVelocity * dt;
                         f.TumbleAngle += f.AngularVelocity * _settings.TumbleRatio * dt;
                         break;
@@ -225,15 +238,20 @@ namespace Radial.Debris
         public static float DetachScale(float age, float pop, float duration) =>
             age >= duration ? 1f : 1f + pop * Mathf.Sin(Mathf.PI * Mathf.Max(0f, age) / duration);
 
-        public static void Integrate(ref Fragment f, Vector2 holeCenter, DebrisSettings s, float captureRadius, float dt)
+        public static void Integrate(ref Fragment f, Vector2 holeCenter, Vector2 holeVelocity, DebrisSettings s, float consumeRadius, float dt)
         {
             Vector2 toHole = holeCenter - f.Position;
             float distance = toHole.magnitude;
+            float pull = Pull(distance, consumeRadius, s.InfluenceRadius);
             // Purely central pull: damping then always bleeds angular momentum, so no stable orbit can form.
             if (distance > 1e-4f)
-                f.Velocity += toHole * (s.Attraction * Falloff(distance, captureRadius, s.InfluenceRadius) / (f.Mass * distance) * dt);
+                f.Velocity += toHole * (s.Attraction * pull / (f.Mass * distance) * dt);
 
-            f.Velocity *= Mathf.Exp(-s.Damping * dt);
+            // Near the rim drag acts relative to the moving hole, so a circling hole cannot keep pieces in orbit;
+            // out of reach it acts relative to the world, so pieces left behind stop.
+            Vector2 dragFrame = holeVelocity * (s.HoleGrip * pull);
+            float damping = Mathf.Lerp(s.StrayDamping, s.Damping, pull);
+            f.Velocity = dragFrame + (f.Velocity - dragFrame) * Mathf.Exp(-damping * dt);
             float speedSq = f.Velocity.sqrMagnitude;
             if (speedSq > s.MaxSpeed * s.MaxSpeed)
                 f.Velocity *= s.MaxSpeed / Mathf.Sqrt(speedSq);
@@ -244,13 +262,15 @@ namespace Radial.Debris
             f.TumbleAngle += f.AngularVelocity * s.TumbleRatio * dt;
         }
 
-        public static float Falloff(float distance, float captureRadius, float influenceRadius)
+        // 1 at the consume radius and inside, 0 at the influence radius; strongest close to the hole.
+        public static float Pull(float distance, float consumeRadius, float influenceRadius) =>
+            Mathf.Sqrt(Mathf.InverseLerp(influenceRadius, consumeRadius, distance));
+
+        public static Vector2 ClosestToOrigin(Vector2 from, Vector2 to)
         {
-            if (distance <= captureRadius)
-                return 1f;
-            if (distance >= influenceRadius)
-                return 0f;
-            return 1f - (distance - captureRadius) / (influenceRadius - captureRadius);
+            Vector2 step = to - from;
+            float lengthSq = step.sqrMagnitude;
+            return lengthSq < 1e-8f ? to : from + step * Mathf.Clamp01(-Vector2.Dot(from, step) / lengthSq);
         }
 
         private void Detach(ref Fragment f, Vector2 obstacleVelocity)
@@ -266,9 +286,11 @@ namespace Radial.Debris
             Detached?.Invoke(f.Position, f.Velocity, f.ObstacleIndex);
         }
 
-        private void Consume(ref Fragment f, Vector2 holeCenter)
+        private void Consume(ref Fragment f, Vector2 offset, Vector2 holeVelocity, float consumeRadius)
         {
-            f.LocalPosition = f.Position - holeCenter;
+            f.LocalPosition = offset;
+            // From here on relative to the hole; capped so the piece crosses the disc within its shrink time.
+            f.Velocity = Vector2.ClampMagnitude(f.Velocity - holeVelocity, 2f * consumeRadius / _settings.ConsumeDuration);
             f.ConsumeProgress = 0f;
             f.State = FragmentState.Consumed;
             ConsumedThisFrame++;

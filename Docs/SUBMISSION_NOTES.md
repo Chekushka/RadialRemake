@@ -54,6 +54,11 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 - Added a lightweight custom 2D `FallingObstacle` solver (`Block_Brackets`: V-ramps + destructible support bridge + upper shelf with compact rolling balls) matching the reference's brackets-with-balls mechanic without PhysX overhead.
 - Added a clear dashed `FinishLine` with `"FINISH"` text and 5 gently bobbing coloured hot-air balloons, plus a smooth darkened backdrop behind win/loss HUD screens.
 - Hands-on feel pass (user): iterated live in Play Mode to the final sweet spot — `ConsumeRadius` (`0.55 → 0.88`), `Attraction` (`70 → 195`), `Damping` (`2.5 → 5.0`), `MaxSpeed` (`25 → 42`), `MassJitter` (`0.35 → 0.28`), and `ConsumeDuration` (`0.22 → 0.11 s`) — brisk suction during tight hole swirls with crisp, readable inertia arcs on reversals.
+- Absorption rework after reviewer feedback: the pull reached 6 u (almost the whole screen), so a circling hole dragged
+  debris along without ever eating it (up to 286 of 1032 pieces after 3 s in a test). Now the pull is short and peaks at the
+  rim, drag near the rim follows the hole, pieces out of reach stop, consumption is swept and starts at the visible rim,
+  and the scripted spiral is gone: pieces keep their own heading inside the disc. AI analysed the reference video,
+  swept parameters in a Python port and wrote code + tests; the user chose to start with the physics.
 
 ## Credits
 - "Hot air balloon" by Poly by Google, CC-BY 3.0 (https://poly.pizza/m/8azSIUgP0ow).

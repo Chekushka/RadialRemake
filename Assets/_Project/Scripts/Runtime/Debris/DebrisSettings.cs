@@ -6,17 +6,21 @@ namespace Radial.Debris
     public sealed class DebrisSettings : ScriptableObject
     {
         [Header("Attraction")]
-        [Tooltip("Acceleration toward the hole for a mass-1 fragment inside the capture radius, units/s².")]
-        [SerializeField, Min(0f)] private float _attraction = 70f;
-        [Tooltip("Pull fades linearly from the capture radius to zero here; fragments further away drift and stay behind.")]
-        [SerializeField, Min(0f)] private float _influenceRadius = 6f;
+        [Tooltip("Acceleration toward the hole for a mass-1 fragment at the consume radius, units/s².")]
+        [SerializeField, Min(0f)] private float _attraction = 400f;
+        [Tooltip("Pull fades to zero here. Keep it just above the capture radius: a longer reach makes debris chase the hole.")]
+        [SerializeField, Min(0f)] private float _influenceRadius = 2.5f;
 
         [Header("Motion")]
-        [Tooltip("Velocity damping, 1/s. Higher = debris follows the hole more tightly, less overshoot.")]
-        [SerializeField, Min(0f)] private float _damping = 2.5f;
-        [SerializeField, Min(0.1f)] private float _maxSpeed = 25f;
+        [Tooltip("Velocity damping next to the hole, 1/s. Lower = more inertia and overshoot.")]
+        [SerializeField, Min(0f)] private float _damping = 4f;
+        [Tooltip("Velocity damping out of the hole's reach, 1/s. Higher = pieces left behind stop sooner instead of flying at the balloon.")]
+        [SerializeField, Min(0f)] private float _strayDamping = 20f;
+        [Tooltip("Share of the hole's velocity that drag pulls pieces toward near the rim. 0 = world drag only (pieces orbit a circling hole), 1 = pieces stick to it.")]
+        [SerializeField, Range(0f, 1f)] private float _holeGrip = 0.7f;
+        [SerializeField, Min(0.1f)] private float _maxSpeed = 42f;
         [Tooltip("Random relative mass spread (±). Different masses make pieces separate instead of moving as one block.")]
-        [SerializeField, Range(0f, 0.9f)] private float _massJitter = 0.35f;
+        [SerializeField, Range(0f, 0.9f)] private float _massJitter = 0.28f;
 
         [Header("Detach")]
         [Tooltip("Random velocity added on detach, units/s.")]
@@ -26,7 +30,7 @@ namespace Radial.Debris
         [Tooltip("Tumble damping, 1/s. Lets left-behind pieces come to rest instead of spinning forever.")]
         [SerializeField, Min(0f)] private float _spinDamping = 1f;
         [Tooltip("Out-of-plane tumble speed relative to the in-plane spin. Shows chip thickness; 0 = flat 2D spin like the original.")]
-        [SerializeField, Range(0f, 1f)] private float _tumbleRatio = 0.5f;
+        [SerializeField, Range(0f, 1f)] private float _tumbleRatio = 0.1f;
         [Tooltip("Visual scale bump when a piece tears off (0 = none). Collision radius is unchanged.")]
         [SerializeField, Range(0f, 1f)] private float _detachPop = 0.35f;
         [SerializeField, Min(0.01f)] private float _detachPopDuration = 0.2f;
@@ -43,16 +47,14 @@ namespace Radial.Debris
         };
 
         [Header("Consume")]
-        [Tooltip("Time to shrink into the hole centre once consumed, s.")]
-        [SerializeField, Min(0.01f)] private float _consumeDuration = 0.12f;
-        [Tooltip("Degrees a consumed piece swirls around the centre on its way in (visual only; it is already safe).")]
-        [SerializeField] private float _consumeSwirl = 240f;
-        [Tooltip("How deep a consumed piece sinks behind the hole disc, units along +Z.")]
-        [SerializeField, Min(0f)] private float _consumeSink = 1.5f;
+        [Tooltip("Time a piece keeps flying and shrinking inside the disc once consumed, s.")]
+        [SerializeField, Min(0.01f)] private float _consumeDuration = 0.25f;
 
         public float Attraction => _attraction;
         public float InfluenceRadius => _influenceRadius;
         public float Damping => _damping;
+        public float StrayDamping => _strayDamping;
+        public float HoleGrip => _holeGrip;
         public float MaxSpeed => _maxSpeed;
         public float MassJitter => _massJitter;
         public float DetachKick => _detachKick;
@@ -64,7 +66,5 @@ namespace Radial.Debris
         public Color ObstacleColor(int index) => _obstacleColors.Length == 0 ? Color.white : _obstacleColors[index % _obstacleColors.Length];
         public float DetachPop => _detachPop;
         public float DetachPopDuration => _detachPopDuration;
-        public float ConsumeSwirl => _consumeSwirl;
-        public float ConsumeSink => _consumeSink;
     }
 }

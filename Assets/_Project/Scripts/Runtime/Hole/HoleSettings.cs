@@ -7,8 +7,8 @@ namespace Radial.Hole
     {
         [Header("Radii (world units)")]
         [SerializeField, Min(0.01f)] private float _visualRadius = 0.65f;
-        [Tooltip("Free fragments closer than this are consumed (safe for the balloon).")]
-        [SerializeField, Min(0.01f)] private float _consumeRadius = 0.55f;
+        [Tooltip("Free fragments closer than this are consumed (safe for the balloon). Match the visual radius, or pieces vanish outside the disc.")]
+        [SerializeField, Min(0.01f)] private float _consumeRadius = 0.65f;
         [Tooltip("Attached fragments closer than this detach and start falling in.")]
         [SerializeField, Min(0.01f)] private float _captureRadius = 1.8f;
 
