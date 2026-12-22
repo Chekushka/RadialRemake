@@ -32,12 +32,12 @@ namespace Radial.Tests
         }
 
         [Test]
-        public void Pull_FullInsideConsume_ZeroBeyondInfluence_GrowsTowardHole()
+        public void Pull_FullInsideConsume_ZeroBeyondInfluence_ConvexTowardHole()
         {
-            Assert.That(DebrisSystem.Pull(1f, 2f, 6f), Is.EqualTo(1f));
-            Assert.That(DebrisSystem.Pull(5f, 2f, 6f), Is.EqualTo(0.5f).Within(1e-5f));
-            Assert.That(DebrisSystem.Pull(3f, 2f, 6f), Is.GreaterThan(DebrisSystem.Pull(4f, 2f, 6f)));
-            Assert.That(DebrisSystem.Pull(7f, 2f, 6f), Is.EqualTo(0f));
+            Assert.That(DebrisSystem.Pull(1f, 2f, 6f, 2f), Is.EqualTo(1f));
+            Assert.That(DebrisSystem.Pull(4f, 2f, 6f, 2f), Is.EqualTo(0.25f).Within(1e-5f));
+            Assert.That(DebrisSystem.Pull(3f, 2f, 6f, 2f), Is.GreaterThan(DebrisSystem.Pull(4f, 2f, 6f, 2f)));
+            Assert.That(DebrisSystem.Pull(7f, 2f, 6f, 2f), Is.EqualTo(0f));
         }
 
         [Test]
@@ -165,15 +165,17 @@ namespace Radial.Tests
         [Test]
         public void Integrate_KeepsMomentumRightAfterHoleReversal()
         {
-            // The hole already leaves to the left at 15 u/s while the piece still flies right.
+            // The hole already left to the left while the piece still flies right: real inertia overshoots
+            // for several frames before arcing back instead of snapping to the hole in one frame.
+            UseShippedSettings();
             Fragment f = FreeFragment(Vector2.zero, new Vector2(15f, 0f));
             var hole = new Vector2(-_hole.CaptureRadius, 0f);
-            var holeVelocity = new Vector2(-15f, 0f);
 
-            for (int i = 0; i < 2; i++)
-                DebrisSystem.Integrate(ref f, hole, holeVelocity, _settings, _hole.ConsumeRadius, Dt);
+            for (int i = 0; i < 5; i++)
+                DebrisSystem.Integrate(ref f, hole, _settings, _hole.ConsumeRadius, Dt);
 
             Assert.That(f.Velocity.x, Is.GreaterThan(0f), "Direction must change gradually, not snap to the hole.");
+            Assert.That(f.Position.x, Is.GreaterThan(0.5f), "Piece should visibly overshoot before curving back.");
         }
 
         [Test]
@@ -182,7 +184,7 @@ namespace Radial.Tests
             Fragment f = FreeFragment(new Vector2(_hole.CaptureRadius, 0f), Vector2.zero);
 
             for (int i = 0; i < 5; i++)
-                DebrisSystem.Integrate(ref f, Vector2.zero, Vector2.zero, _settings, _hole.ConsumeRadius, Dt);
+                DebrisSystem.Integrate(ref f, Vector2.zero, _settings, _hole.ConsumeRadius, Dt);
 
             Assert.That(f.Position.magnitude, Is.LessThan(_hole.CaptureRadius - 0.2f));
         }
@@ -201,7 +203,7 @@ namespace Radial.Tests
             float closest = float.MaxValue;
             for (int i = 0; i < 5 * 60; i++)
             {
-                DebrisSystem.Integrate(ref f, Vector2.zero, Vector2.zero, _settings, _hole.ConsumeRadius, Dt);
+                DebrisSystem.Integrate(ref f, Vector2.zero, _settings, _hole.ConsumeRadius, Dt);
                 closest = Mathf.Min(closest, f.Position.magnitude);
             }
 
@@ -216,7 +218,7 @@ namespace Radial.Tests
             f.AngularVelocity = _settings.MaxSpin;
 
             for (int i = 0; i < 5 * 60; i++)
-                DebrisSystem.Integrate(ref f, Vector2.zero, Vector2.zero, _settings, _hole.ConsumeRadius, Dt);
+                DebrisSystem.Integrate(ref f, Vector2.zero, _settings, _hole.ConsumeRadius, Dt);
 
             Assert.That(Mathf.Abs(f.AngularVelocity), Is.LessThan(5f));
         }
@@ -226,7 +228,7 @@ namespace Radial.Tests
         {
             Fragment f = FreeFragment(new Vector2(_settings.InfluenceRadius + 1f, 0f), Vector2.zero);
 
-            DebrisSystem.Integrate(ref f, Vector2.zero, Vector2.zero, _settings, _hole.ConsumeRadius, Dt);
+            DebrisSystem.Integrate(ref f, Vector2.zero, _settings, _hole.ConsumeRadius, Dt);
 
             Assert.That(f.Velocity, Is.EqualTo(Vector2.zero));
         }
@@ -309,31 +311,36 @@ namespace Radial.Tests
 
         [TestCase(40f)]
         [TestCase(60f)]
-        public void Tick_HoleSnatchedAwayStillEatsWhatItToreOff(float speed)
+        public void Tick_FastSnatchDropsOuterStragglersInsteadOfChasingAcrossScreen(float speed)
         {
             UseShippedSettings();
             DebrisSystem debris = CreateWall(38, 10);
             Vector2 away = new Vector2(-0.6f, -0.8f);
 
-            for (int frame = 0; frame < 60; frame++)
-                debris.Tick(away * Mathf.Min(Mathf.Max(0, frame - 3) * speed * Dt, 5f), _hole, Dt);
+            for (int frame = 0; frame < 120; frame++)
+                debris.Tick(away * Mathf.Min(Mathf.Max(0, frame - 3) * speed * Dt, 6f), _hole, Dt);
 
-            Count(debris, out int detached, out int eaten, out _);
-            Assert.That(eaten, Is.GreaterThan(0.95f * detached), $"Only {eaten} of {detached} pieces eaten.");
+            Count(debris, out int detached, out int eaten, out int chasing);
+            Assert.That(detached, Is.GreaterThan(100));
+            Assert.That(eaten, Is.GreaterThan(0.25f * detached), "Pieces right under the hole should still be eaten.");
+            Assert.That(chasing, Is.EqualTo(0), "Dropped outer pieces must settle naturally instead of chasing across the screen.");
         }
 
         [Test]
-        public void Integrate_PieceOutOfReachStopsNearby()
+        public void Integrate_PieceOutOfReachCoastsSmoothlyToRest()
         {
             UseShippedSettings();
             var start = new Vector2(_settings.InfluenceRadius + 0.1f, 0f);
-            Fragment f = FreeFragment(start, new Vector2(15f, 0f));
+            Fragment f = FreeFragment(start, new Vector2(12f, 0f));
 
-            for (int i = 0; i < 60; i++)
-                DebrisSystem.Integrate(ref f, Vector2.zero, Vector2.zero, _settings, _hole.ConsumeRadius, Dt);
+            // Natural air drag: still moving after 0.1 s (no instant freeze), settled after 2 s.
+            for (int i = 0; i < 6; i++)
+                DebrisSystem.Integrate(ref f, Vector2.zero, _settings, _hole.ConsumeRadius, Dt);
+            Assert.That(f.Velocity.magnitude, Is.GreaterThan(6f));
 
-            Assert.That(f.Velocity.magnitude, Is.LessThan(0.01f));
-            Assert.That(Vector2.Distance(f.Position, start), Is.LessThan(1f));
+            for (int i = 6; i < 120; i++)
+                DebrisSystem.Integrate(ref f, Vector2.zero, _settings, _hole.ConsumeRadius, Dt);
+            Assert.That(f.Velocity.magnitude, Is.LessThan(0.05f));
         }
 
         [Test]
@@ -390,7 +397,7 @@ namespace Radial.Tests
             return debris;
         }
 
-        // Chasing = the leash has run out, but the piece is still not eaten and still flying.
+        // Chasing = older than 0.5 s, still not eaten, and still flying fast.
         private void Count(DebrisSystem debris, out int detached, out int eaten, out int chasing)
         {
             detached = eaten = chasing = 0;
@@ -401,7 +408,7 @@ namespace Radial.Tests
                 detached++;
                 if (f.State != FragmentState.Free)
                     eaten++;
-                else if (f.Age > _settings.LeashDuration + 0.3f && f.Velocity.magnitude > 2f)
+                else if (f.Age > 0.5f && f.Velocity.magnitude > 2f)
                     chasing++;
             }
         }
@@ -412,7 +419,7 @@ namespace Radial.Tests
             Velocity = velocity,
             Mass = 1f,
             Scale = 1f,
-            Age = 10f, // leash has run out
+            Age = 1f,
             State = FragmentState.Free,
         };
     }

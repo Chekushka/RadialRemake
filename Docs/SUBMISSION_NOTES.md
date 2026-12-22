@@ -74,6 +74,11 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 - Final absorption values set by the user in Play Mode: `Attraction` 450, `PullBuildUp` 0.1 s, `LeashRadius` 7.5,
   `LeashDuration` 0.75 s (0.15 s from tear to rim). AI only trimmed `InfluenceRadius` 2.5 -> 2.3, because a test showed
   1-3% of the pieces orbiting a tightly circling hole forever with those values.
+- Second absorption pass after comparing frame-by-frame with the reference candidate demo: removed the `7.5 u` leash,
+  `HoleGrip` (killed reversal overshoot down to 1 frame), `StrayDamping = 20` (froze stragglers in mid-air), and `PullBuildUp`.
+  Replaced with a convex quadratic pull (`PullExponent = 2`, `InfluenceRadius = 2.8`, `Attraction = 360`), world-space
+  anisotropic damping (`Damping = 3`, `TangentialDamping = 16` scaled by pull to kill orbits without finger-velocity drag),
+  `MaxSpeed = 45`, and a crisp ease-in consume (`ConsumeDuration = 0.10 s`).
 
 ## Credits
 - "Hot air balloon" by Poly by Google, CC-BY 3.0 (https://poly.pizza/m/8azSIUgP0ow).

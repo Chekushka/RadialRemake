@@ -120,7 +120,7 @@ namespace Radial.Debris
 
                     case FragmentState.Free:
                         Vector2 startOffset = f.Position - previousHoleCenter;
-                        Integrate(ref f, holeCenter, holeVelocity, _settings, hole.ConsumeRadius, dt);
+                        Integrate(ref f, holeCenter, _settings, hole.ConsumeRadius, dt);
                         f.Scale = DetachScale(f.Age, _settings.DetachPop, _settings.DetachPopDuration);
                         // Swept in the hole's frame: a fast hole can jump over a piece between two frames.
                         Vector2 closest = ClosestToOrigin(startOffset, f.Position - holeCenter);
@@ -136,12 +136,13 @@ namespace Radial.Debris
                             break;
                         }
 
-                        // Inside the hole the piece keeps its own heading; the closing rim funnels it to the centre.
+                        // Inside the hole the piece keeps its heading and collapses quickly into the core (ease-in).
+                        float remaining = 1f - f.ConsumeProgress * f.ConsumeProgress;
                         f.LocalPosition = Vector2.ClampMagnitude(
                             f.LocalPosition + f.Velocity * dt,
-                            hole.ConsumeRadius * (1f - f.ConsumeProgress));
+                            hole.ConsumeRadius * remaining);
                         f.Position = holeCenter + f.LocalPosition;
-                        f.Scale = 1f - f.ConsumeProgress;
+                        f.Scale = remaining;
                         f.Rotation += f.AngularVelocity * dt;
                         f.TumbleAngle += f.AngularVelocity * _settings.TumbleRatio * dt;
                         break;
@@ -237,22 +238,31 @@ namespace Radial.Debris
         public static float DetachScale(float age, float pop, float duration) =>
             age >= duration ? 1f : 1f + pop * Mathf.Sin(Mathf.PI * Mathf.Max(0f, age) / duration);
 
-        public static void Integrate(ref Fragment f, Vector2 holeCenter, Vector2 holeVelocity, DebrisSettings s, float consumeRadius, float dt)
+        public static void Integrate(ref Fragment f, Vector2 holeCenter, DebrisSettings s, float consumeRadius, float dt)
         {
             Vector2 toHole = holeCenter - f.Position;
             float distance = toHole.magnitude;
-            float pull = Pull(distance, consumeRadius, Reach(f.Age, s));
-            // Purely central pull: damping then always bleeds angular momentum, so no stable orbit can form.
-            // It builds up after the tear, so the eye catches the piece coming loose before it is sucked in.
-            float buildUp = Mathf.Clamp01(f.Age / s.PullBuildUp);
-            if (distance > 1e-4f)
-                f.Velocity += toHole * (s.Attraction * buildUp * pull / (f.Mass * distance) * dt);
+            float pull = Pull(distance, consumeRadius, s.InfluenceRadius, s.PullExponent);
 
-            // Near the rim drag acts relative to the moving hole, so a circling hole cannot keep pieces in orbit;
-            // out of reach it acts relative to the world, so pieces left behind stop.
-            Vector2 dragFrame = holeVelocity * (s.HoleGrip * pull);
-            float damping = Mathf.Lerp(s.StrayDamping, s.Damping, pull);
-            f.Velocity = dragFrame + (f.Velocity - dragFrame) * Mathf.Exp(-damping * dt);
+            if (pull > 0f && distance > 1e-4f)
+            {
+                Vector2 radialDir = toHole / distance;
+                // Purely central convex pull: gentle peel-off at the outer edge, sharp suction near the rim.
+                f.Velocity += radialDir * (s.Attraction * pull / f.Mass * dt);
+
+                // Anisotropic world-space damping: extra drag on tangential (orbiting) motion near the rim
+                // kills endless orbits without dragging pieces along with the hole's velocity.
+                float radialSpeed = Vector2.Dot(f.Velocity, radialDir);
+                Vector2 tangential = f.Velocity - radialDir * radialSpeed;
+                float radialDecay = Mathf.Exp(-s.Damping * dt);
+                float tangentialDecay = Mathf.Exp(-(s.Damping + s.TangentialDamping * pull) * dt);
+                f.Velocity = radialDir * (radialSpeed * radialDecay) + tangential * tangentialDecay;
+            }
+            else
+            {
+                f.Velocity *= Mathf.Exp(-s.Damping * dt);
+            }
+
             float speedSq = f.Velocity.sqrMagnitude;
             if (speedSq > s.MaxSpeed * s.MaxSpeed)
                 f.Velocity *= s.MaxSpeed / Mathf.Sqrt(speedSq);
@@ -264,16 +274,11 @@ namespace Radial.Debris
             f.TumbleAngle += f.AngularVelocity * s.TumbleRatio * dt;
         }
 
-        // 1 at the consume radius and inside, 0 at the influence radius; strongest close to the hole.
-        public static float Pull(float distance, float consumeRadius, float influenceRadius) =>
-            Mathf.Sqrt(Mathf.InverseLerp(influenceRadius, consumeRadius, distance));
-
-        // A freshly torn piece is on a long leash, so a hole snatched away still eats what it tore off.
-        // The leash runs out: a permanent long reach would make debris orbit a circling hole.
-        public static float Reach(float age, DebrisSettings s)
+        // 1 at the consume radius and inside, 0 at the influence radius; convex falloff spikes close to the rim.
+        public static float Pull(float distance, float consumeRadius, float influenceRadius, float exponent = 2f)
         {
-            float t = Mathf.Clamp01(age / s.LeashDuration);
-            return Mathf.Lerp(s.LeashRadius, s.InfluenceRadius, t * t);
+            float linear = Mathf.InverseLerp(influenceRadius, consumeRadius, distance);
+            return linear <= 0f ? 0f : Mathf.Pow(linear, exponent);
         }
 
         public static Vector2 ClosestToOrigin(Vector2 from, Vector2 to)

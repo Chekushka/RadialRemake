@@ -51,14 +51,13 @@ Obstacles ── own N fragments; fragment state machine:
 
 Debris force model (per Free fragment, per frame, XY only):
 ```
-d    = holeCenter - pos            // CURRENT hole center, never a stored path
-reach = LeashRadius right after detach, shrinking to InfluenceRadius over LeashDuration  // a snatched-away hole still eats what it tore off
-pull = sqrt(1 at ConsumeRadius .. 0 at reach)   // strongest at the rim
-a    = Attraction * min(1, age / PullBuildUp) * pull * dir(d) / mass  // purely central — no tangential term
-drag = lerp(StrayDamping, Damping, pull)  // pieces left behind stop, pieces near the hole keep inertia
-ref  = holeVelocity * HoleGrip * pull     // drag frame: world far away, partly the moving hole near the rim
-vel  = ref + (vel + a*dt - ref) * exp(-drag*dt)   ;  clamp |vel| to maxSpeed
-pos += vel*dt ; rot += angVel*dt
+d    = holeCenter - pos                                     // CURRENT hole center, never a stored path
+pull = InverseLerp(InfluenceRadius, ConsumeRadius, |d|)^PullExponent  // convex: gentle peel-off at edge, sharp slurp at rim
+a    = Attraction * pull * dir(d) / mass                    // purely central — no tangential force
+// Anisotropic world-space damping (no HoleGrip, no leash):
+v_rad = dot(vel, dir(d)) * dir(d) ; v_tan = vel - v_rad
+vel   = v_rad * exp(-Damping*dt) + v_tan * exp(-(Damping + TangentialDamping * pull)*dt) ; clamp |vel| to MaxSpeed
+pos  += vel*dt ; rot += angVel*dt
 ```
 Consume test is swept in the hole's frame (a fast hole can jump over a piece between frames).
 Initial velocity on detach = obstacle point velocity (+ small random kick). Inertia must be visible:
@@ -204,11 +203,8 @@ N next level, V decor toggle (also turns off shake, hit-stop and particles). Nex
 - **Never add a constant tangential (swirl) force to debris.** Balanced by damping it creates stable
   orbits outside the consume radius (fragments circle forever). Vortex look belongs to the hole visual.
 
-- **Keep `InfluenceRadius` just above `CaptureRadius` (≤ ~1.4×).** At 6 u (9 hole radii) debris orbited a circling
-  hole forever. The long `LeashRadius` is safe only because it is time-limited (`LeashDuration`). Guarded by `Tick_CirclingHoleDoesNotDragDebrisAlong`, which runs on the shipped settings assets,
-  so a tuning change can fail it on purpose.
-- Debris flight must stay followable by eye (≥ 0.12 s from tear to rim; the user settled on 0.15 s): raising `Attraction` "to eat faster" makes it
-  invisible. Leftovers after fast moves are fixed by the leash, not by force. Both are guarded by tests.
+- **Keep `InfluenceRadius` moderate (≤ ~1.6× `CaptureRadius`) and convex (`PullExponent` ≥ 1.5).** A wide/flat pull (or long leash) drags debris across the screen and lets pieces orbit a circling hole; tangential damping near the rim kills orbits in world space without needing `HoleGrip` or `StrayDamping`. Guarded by `Tick_CirclingHoleDoesNotDragDebrisAlong` and `Integrate_KeepsMomentumRightAfterHoleReversal`, which run on the shipped settings assets.
+- Debris flight must stay followable by eye (≥ 0.12 s from tear to rim; tuned to 0.15 s): the convex falloff keeps outer peel-off gentle while still giving a crisp vacuum spike near the rim. Guarded by `Tick_PieceFlightIsSlowEnoughToFollowByEye`.
 - `ConsumeRadius` = `VisualRadius`: larger makes pieces vanish outside the disc.
 
 - New URP shaders show **cyan** in the Editor on first use while variants compile async — not a bug;
@@ -221,7 +217,7 @@ N next level, V decor toggle (also turns off shake, hit-stop and particles). Nex
 - Camera shake (offset + tiny roll) is written at the end of `TickFeedback` and undone by `FollowBalloon`
   next frame. Anything gameplay that reads the camera must run before that, or it shakes too.
 - Hole is in **camera space**; its world motion includes camera scroll. Debris pulls toward the current
-  world `Center`; detach velocity = obstacle point velocity; hole velocity only shifts the drag frame near the rim; input is a screen offset.
+  world `Center`; detach velocity = obstacle point velocity; free motion runs purely in world space (no `HoleGrip`); input is a screen offset.
 - Wall must look seamless before first capture → draw the whole mesh, swap to fragments on first
   detach. Whole renderer and `FragmentRenderer` must share material + shadow settings (both no shadows)
   or the swap pops. Don't bevel chips: bevels draw a groove grid on the intact remainder.
