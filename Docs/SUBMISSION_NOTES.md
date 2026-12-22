@@ -88,6 +88,9 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 - Hands-on feedback (user): too many leftovers. A sweep over ~200 value sets picked `Attraction` 150 -> 260 and `CaptureRadius`
   1.45 -> 1.35: about half the leftovers on normal gestures, rows still readable, pieces fly faster than in the reference.
   Very fast flicks (40 u/s) still leave about as much as before.
+- Hands-on feedback (user): still too many, the hole must eat more intensely. A wider search picked `Attraction` 1100, `InfluenceRadius` 2.6,
+  `CaptureRadius` 1.95, `Damping` 12. The same 9 s gesture in game now leaves 2 pieces (43, then 20 before) and tears 673 (588, 564).
+  Heavy damping keeps the layered peel-off and flight stays above 0.12 s, but pieces now move clearly faster than in the reference.
 
 ## Credits
 - "Hot air balloon" by Poly by Google, CC-BY 3.0 (https://poly.pizza/m/8azSIUgP0ow).

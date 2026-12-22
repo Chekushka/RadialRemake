@@ -205,9 +205,9 @@ N next level, V decor toggle (also turns off shake, hit-stop and particles). Nex
 
 - **Keep `InfluenceRadius` moderate (≤ ~1.6× `CaptureRadius`) and convex (`PullExponent` ≥ 1.5).** A wide/flat pull (or long leash) drags debris across the screen and lets pieces orbit a circling hole; tangential damping near the rim kills orbits in world space without needing `HoleGrip` or `StrayDamping`. Guarded by `Tick_CirclingHoleDoesNotDragDebrisAlong` and `Integrate_KeepsMomentumRightAfterHoleReversal`, which run on the shipped settings assets.
 - Debris flight must stay followable by eye (≥ 0.12 s from tear to rim; tuned to 0.15 s): the convex falloff keeps outer peel-off gentle while still giving a crisp vacuum spike near the rim. Guarded by `Tick_PieceFlightIsSlowEnoughToFollowByEye`.
-- **Pull and damping work as a pair** (`Attraction` 260 / `Damping` 13). A fit to chips tracked in the candidate
-  reference video gave `Attraction` 150; the user wanted fewer leftovers, so the pull is stronger. Heavy damping makes
-  pieces peel off in rows, stream in, and park where the hole leaves them. Strong pull with light damping turns that into a scatter.
+- **Pull and damping work as a pair** (`Attraction` 1100 / `Damping` 12, `CaptureRadius` 1.95). A fit to chips tracked
+  in the candidate reference video gave 150 / 13 / 1.45, but the user found it too weak with too many leftovers: intensity wins over an exact match. Heavy damping makes
+  pieces peel off in rows, stream in, and park where the hole leaves them. Lowering `Damping` turns that into a scatter; lowering `Attraction` brings leftovers back.
   Keep spin, kick and mass jitter low for the same reason: the rows must stay readable.
 - `ConsumeRadius` = `VisualRadius`: larger makes pieces vanish outside the disc.
 

@@ -7,17 +7,17 @@ namespace Radial.Debris
     {
         [Header("Attraction")]
         [Tooltip("Acceleration toward the hole for a mass-1 fragment at the consume radius, units/s².")]
-        [SerializeField, Min(0f)] private float _attraction = 260f;
+        [SerializeField, Min(0f)] private float _attraction = 1100f;
         [Tooltip("Pull fades to zero here. Keep it moderate (~1.5x capture radius) so pieces outside drop off instead of chasing the hole.")]
-        [SerializeField, Min(0f)] private float _influenceRadius = 2.35f;
+        [SerializeField, Min(0f)] private float _influenceRadius = 2.6f;
         [Tooltip("Falloff curve exponent (1 = linear, 2 = quadratic). Higher = gentler peel-off at the outer edge, sharper suction near the rim.")]
         [SerializeField, Range(1f, 3f)] private float _pullExponent = 2f;
 
         [Header("Motion")]
         [Tooltip("World-space velocity damping everywhere, 1/s. High = pieces peel off in rows and park where the hole leaves them; lower = wider arcs, longer coasting.")]
-        [SerializeField, Min(0f)] private float _damping = 13f;
+        [SerializeField, Min(0f)] private float _damping = 12f;
         [Tooltip("Extra damping applied only to tangential (orbiting) velocity near the rim, scaled by pull. Kills orbits without dragging pieces with the hole.")]
-        [SerializeField, Min(0f)] private float _tangentialDamping = 14f;
+        [SerializeField, Min(0f)] private float _tangentialDamping = 16f;
         [SerializeField, Min(0.1f)] private float _maxSpeed = 45f;
         [Tooltip("Random relative mass spread (±). Different masses make pieces separate instead of moving as one block.")]
         [SerializeField, Range(0f, 0.9f)] private float _massJitter = 0.15f;

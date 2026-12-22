@@ -10,7 +10,7 @@ namespace Radial.Hole
         [Tooltip("Free fragments closer than this are consumed (safe for the balloon). Match the visual radius, or pieces vanish outside the disc.")]
         [SerializeField, Min(0.01f)] private float _consumeRadius = 0.65f;
         [Tooltip("Attached fragments closer than this detach and start falling in.")]
-        [SerializeField, Min(0.01f)] private float _captureRadius = 1.35f;
+        [SerializeField, Min(0.01f)] private float _captureRadius = 1.95f;
 
         [Header("Control")]
         [Tooltip("Hole travel per unit of finger travel (both in world units on the gameplay plane).")]
