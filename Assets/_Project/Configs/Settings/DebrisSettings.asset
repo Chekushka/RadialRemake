@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Radial.Runtime::Radial.Debris.DebrisSettings
   _attraction: 450
   _pullBuildUp: 0.1
-  _influenceRadius: 2.5
+  _influenceRadius: 2.3
   _leashRadius: 7.5
   _leashDuration: 0.75
   _damping: 3
