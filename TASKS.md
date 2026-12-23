@@ -102,8 +102,8 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 ## 9. Delivery
 | Item | Status | Notes |
 |---|---|---|
-| Playthrough video incl. spec §9 routine | ✅ | `Builds/RadialRemake_LivePlaythrough.mp4` (user live gameplay with stereo audio, 720×1520, 60 fps, 92.1 s, 35.6 MB) + `Builds/RadialRemake_Playthrough.mp4` (scripted §9 decor-off check + Level 1–2, 45.0 s, 14.6 MB) |
-| Archive project without `Library/` (also skip `Temp/`, `Logs/`, `obj/`, `UserSettings/`) | ✅ | `Builds/RadialRemake_Submission.zip` created cleanly via `git archive` (no `Library/`, `Temp/`, `Logs/`, `obj/`, `UserSettings/`, `.git/`, or reference `.mp4`s) |
+| Playthrough video incl. spec §9 routine | ✅ | `Builds/RadialRemake_Playthrough_2026-12-23.mp4` (720×1520, 60 fps, stereo, 93.9 s): user live gameplay, Levels 1–3 with one loss + instant retry (0:00–1:17), then the scripted §9 routine on one wall with decor off (1:17–1:34). Replaces the 2026-12-21 videos, which show the old hole and background |
+| Archive project without `Library/` (also skip `Temp/`, `Logs/`, `obj/`, `UserSettings/`) | 🔶 | **Outdated (2026-12-21): rebuild before delivery, and update the video name in `Builds/Хід роботи.txt`.** `Builds/RadialRemake_Submission.zip` created cleanly via `git archive` (no `Library/`, `Temp/`, `Logs/`, `obj/`, `UserSettings/`, `.git/`, or reference `.mp4`s) |
 | `Docs/SUBMISSION_NOTES.md`: changes vs original, AI delegation, time | 🔶 | File created, filled during dev |
 
 ## Open Questions

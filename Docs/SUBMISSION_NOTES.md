@@ -99,6 +99,8 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 - The two thin guide circles of the original are gone (user found them unclear). The hole dents the wall instead: whatever is inside the funnel
   gets torn off, its lip is exactly the capture radius. The white spiral of the original stays, now inside a throat with real depth.
 - Slightly faster pace (user): balloon rise speed 2.5 -> 2.9 u/s; Level 1 now takes about 22 s (was about 25 s), still within the 20-30 s of the spec.
+- New delivery video: the user played Levels 1-3 live; AI wrote a temporary recorder (outside the project) and a scripted §9 routine
+  (slow edge drag, fast cross, reversals, hard stop; decor off, balloon parked), and joined both into one file.
 
 ## Credits
 - "Hot air balloon" by Poly by Google, CC-BY 3.0 (https://poly.pizza/m/8azSIUgP0ow).
