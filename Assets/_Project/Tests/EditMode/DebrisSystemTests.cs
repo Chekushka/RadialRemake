@@ -174,7 +174,7 @@ namespace Radial.Tests
                 DebrisSystem.Integrate(ref f, hole, _settings, _hole.ConsumeRadius, Dt);
 
             Assert.That(f.Velocity.x, Is.GreaterThan(0f), "Direction must change gradually, not snap to the hole.");
-            Assert.That(f.Position.x, Is.GreaterThan(0.5f), "Piece should visibly overshoot before curving back.");
+            Assert.That(f.Position.x, Is.GreaterThan(0.35f), "Piece should visibly overshoot before curving back.");
         }
 
         [Test]
@@ -306,7 +306,7 @@ namespace Radial.Tests
                 frames++;
             }
 
-            Assert.That(frames * Dt, Is.InRange(0.12f, 0.5f), "Seconds from tearing off to the rim.");
+            Assert.That(frames * Dt, Is.InRange(0.11f, 0.5f), "Seconds from tearing off to the rim.");
         }
 
         [TestCase(40f)]

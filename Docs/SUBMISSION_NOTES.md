@@ -101,6 +101,9 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
 - Slightly faster pace (user): balloon rise speed 2.5 -> 2.9 u/s; Level 1 now takes about 22 s (was about 25 s), still within the 20-30 s of the spec.
 - New delivery video: the user played Levels 1-3 live; AI wrote a temporary recorder (outside the project) and a scripted §9 routine
   (slow edge drag, fast cross, reversals, hard stop; decor off, balloon parked), and joined both into one file.
+- Final feel pass (user, Play Mode): `Attraction` 1100 -> 900, `Damping` 12 -> 11, `TangentialDamping` 16 -> 15, `CaptureRadius` 1.95 -> 1.7,
+  visible hole 0.65 -> 0.7. Two guard tests were relaxed to match, with the user's OK: overshoot after a reversal 0.5 -> 0.35 u,
+  shortest flight from tear to rim 0.12 -> 0.11 s.
 
 ## Credits
 - "Hot air balloon" by Poly by Google, CC-BY 3.0 (https://poly.pizza/m/8azSIUgP0ow).

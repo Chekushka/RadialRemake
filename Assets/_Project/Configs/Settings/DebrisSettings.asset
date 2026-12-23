@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f119ffed5f124f84489808310cca15dc, type: 3}
   m_Name: DebrisSettings
   m_EditorClassIdentifier: Radial.Runtime::Radial.Debris.DebrisSettings
-  _attraction: 1100
+  _attraction: 900
   _influenceRadius: 2.6
   _pullExponent: 2
-  _damping: 12
-  _tangentialDamping: 16
+  _damping: 11
+  _tangentialDamping: 15
   _maxSpeed: 45
   _massJitter: 0.15
   _detachKick: 0.3

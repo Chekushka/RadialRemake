@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b9c69075d49c4904c9f0b5a889beb324, type: 3}
   m_Name: HoleSettings
   m_EditorClassIdentifier: Radial.Runtime::Radial.Hole.HoleSettings
-  _visualRadius: 0.65
-  _consumeRadius: 0.65
-  _captureRadius: 1.95
+  _visualRadius: 0.7
+  _consumeRadius: 0.7
+  _captureRadius: 1.7
   _dragSensitivity: 1
   _followSharpness: 30
