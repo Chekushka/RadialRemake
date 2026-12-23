@@ -54,7 +54,7 @@ Time budget from spec: **≈ 8 h total**. Estimates below are the plan; log actu
 ## 4. Balloon & game loop (≈ 1 h) ✅
 | Item | Status | Notes |
 |---|---|---|
-| Balloon rises at constant speed; camera follows on Y | ✅ | `BalloonController` (rise 2.5 u/s, `Prefabs/Balloon.prefab`: Poly by Google hot-air balloon model, CC-BY, see `Docs/ASSETS.md`). Camera Y = balloon + offset so balloon sits 20% from bottom (`_balloonScreenHeight`) |
+| Balloon rises at constant speed; camera follows on Y | ✅ | `BalloonController` (rise 2.9 u/s, `Prefabs/Balloon.prefab`: Poly by Google hot-air balloon model, CC-BY, see `Docs/ASSETS.md`). Camera Y = balloon + offset so balloon sits 20% from bottom (`_balloonScreenHeight`) |
 | Collision: balloon circle vs Attached + Free fragments outside CaptureRadius | ✅ | `DebrisSystem.OverlapsDangerous` & `NearestDangerous`: Attached + Free stragglers outside `CaptureRadius` (1.95 u) are dangerous; Free chips inside `CaptureRadius` and Consumed chips are safe (spec §7). Tests cover all states |
 | `GameSession`: Lost → instant retry (reset, no scene reload); finish → Won | ✅ | Fresh tap after end restarts (finger held from the crash doesn't). Finish = `_finishY` (20) on `GameBootstrap` until §5 `LevelBuilder`. Verified in Play Mode: hole aside → Lost at wall, hole idle → Won. 2 tests |
 | Minimal HUD: progress bar, retry feedback | ✅ | `HUD` canvas: top progress bar (anchor-driven fill), TMP message + smooth dimmed `Overlay` backdrop on win/loss. Balloon hides on loss |

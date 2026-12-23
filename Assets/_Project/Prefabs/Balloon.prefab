@@ -10298,7 +10298,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 03cb769a74920554bb3488e44efcac1c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Radial.Runtime::Radial.Balloon.BalloonController
-  _riseSpeed: 2.5
+  _riseSpeed: 2.9
   _collisionRadius: 0.4
   _visual: {fileID: 2477462835626643289}
   _popEffect: {fileID: 5590234560740351696}

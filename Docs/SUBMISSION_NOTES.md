@@ -98,6 +98,7 @@ what was delegated to AI, how much time was spent. Keep entries short; fill as y
   but edge chips follow the outline, so the silhouette stays clean while the obstacle is being eaten.
 - The two thin guide circles of the original are gone (user found them unclear). The hole dents the wall instead: whatever is inside the funnel
   gets torn off, its lip is exactly the capture radius. The white spiral of the original stays, now inside a throat with real depth.
+- Slightly faster pace (user): balloon rise speed 2.5 -> 2.9 u/s; Level 1 now takes about 22 s (was about 25 s), still within the 20-30 s of the spec.
 
 ## Credits
 - "Hot air balloon" by Poly by Google, CC-BY 3.0 (https://poly.pizza/m/8azSIUgP0ow).
